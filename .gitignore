@@ -1,0 +1,27 @@
+# зависимости и сборка
+node_modules/
+dist/
+
+# исходные макеты и черновики распаковки PDF (лежат локально, в репозиторий не нужны)
+*.pdf
+_preview/
+_extract/
+_extract2/
+_fig/
+inspect_pages/
+rendered_pages/
+rendered_groups/
+*_smoke*
+_smoke.bundle.mjs
+all_72_objects.json
+deep_analysis.json
+full_pages_breakdown.json
+full_pdf_content_map.json
+pdf_analysis.json
+pages_overview.txt
+
+# служебное
+.DS_Store
+Thumbs.db
+*.log
+.vite/

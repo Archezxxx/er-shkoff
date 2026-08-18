@@ -89,6 +89,16 @@ html {
   scroll-behavior: smooth;
 }
 
+/* На тачскрине не мигаем серым квадратом по тапу */
+a,
+button,
+input,
+textarea,
+select,
+label {
+  -webkit-tap-highlight-color: transparent;
+}
+
 body {
   background: var(--bg);
   color: var(--fg);
@@ -236,6 +246,8 @@ img {
 .section {
   padding: 96px 0;
   border-top: 1px solid var(--line);
+  /* липкая шапка не должна накрывать блок при переходе по стрелке */
+  scroll-margin-top: 80px;
 }
 
 .section-head {
@@ -296,6 +308,7 @@ img {
   justify-content: center;
   gap: 10px;
   min-height: 46px;
+  max-width: 100%;
   padding: 14px 30px;
   font-size: 10.5px;
   font-weight: 500;
@@ -304,6 +317,15 @@ img {
   white-space: nowrap;
   transition: background-color var(--t-fast), color var(--t-fast),
     border-color var(--t-fast), opacity var(--t-fast);
+}
+
+/* Кнопки во всю ширину: длинную подпись лучше перенести, чем выпустить за край */
+.btn-block,
+.summary-actions .btn,
+.center-state-actions .btn {
+  white-space: normal;
+  text-align: center;
+  line-height: 1.35;
 }
 
 .btn-solid {
@@ -1461,6 +1483,7 @@ img {
   justify-content: center;
   gap: 18px;
   min-height: 62vh;
+  min-height: 62dvh;
   padding: 90px var(--gutter);
   text-align: center;
 }
@@ -1500,6 +1523,12 @@ img {
   flex-wrap: wrap;
   gap: 12px;
   margin: 22px 0 46px;
+}
+
+.step-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .step {
@@ -1681,14 +1710,17 @@ img {
   color: var(--fg-2);
 }
 
+/* Панель итога узкая (340px), поэтому кнопки идут в столбец —
+   иначе «Подтвердить заказ» не влезает и вылезает за рамку */
 .summary-actions {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr;
   gap: 12px;
   margin-top: 22px;
 }
 
 .summary-actions .btn {
-  flex: 1;
+  width: 100%;
 }
 
 .summary-note {
@@ -2266,17 +2298,31 @@ img {
     gap: 20px;
   }
 
+  .card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+  }
+
   .other-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .product-layout {
+    gap: 36px;
   }
 }
 
 @media (max-width: 900px) {
   .section {
     padding: 66px 0;
+    scroll-margin-top: 66px;
   }
 
-  /* Мобильная шапка: бургер — логотип — действия (стр. 35) */
+  .stack-page {
+    padding: 34px 0 74px;
+  }
+
+  /* Мобильная шапка (макет m31): логотип слева, круглые кнопки справа */
   .nav {
     display: none;
   }
@@ -2287,12 +2333,27 @@ img {
 
   .header-inner {
     height: 64px;
+    gap: 12px;
   }
 
   .header-inner .logo {
     font-size: 1.3rem;
   }
 
+  .header-actions {
+    gap: 8px;
+  }
+
+  .mobile-menu {
+    overflow-y: auto;
+    padding-bottom: calc(40px + env(safe-area-inset-bottom));
+  }
+
+  .mobile-menu-top {
+    height: 64px;
+  }
+
+  /* Заголовок блока: надзаголовок слева, «Собери свой чехол» по центру */
   .section-head {
     grid-template-columns: 1fr;
     align-items: start;
@@ -2304,6 +2365,17 @@ img {
     padding-top: 0;
   }
 
+  .section-head.is-stacked {
+    justify-items: center;
+    text-align: center;
+  }
+
+  .section-head.is-stacked .lead {
+    text-align: center;
+    max-width: 38ch;
+    margin: 0 auto;
+  }
+
   .lead-right {
     margin-left: 0;
     text-align: left;
@@ -2311,8 +2383,8 @@ img {
 
   .hero-grid {
     grid-template-columns: 1fr;
-    gap: 30px;
-    padding: 48px 0 96px;
+    gap: 26px;
+    padding: 40px 0 88px;
     text-align: left;
   }
 
@@ -2320,19 +2392,45 @@ img {
     min-height: auto;
   }
 
-  .hero-photo img {
-    max-width: 300px;
+  .h1-hero {
+    font-size: clamp(2.1rem, 10.5vw, 3.4rem);
   }
 
+  .hero-eyebrow {
+    margin-bottom: 18px;
+  }
+
+  .hero-photo img {
+    max-width: min(300px, 72vw);
+    margin: 0 auto;
+  }
+
+  /* Конфигуратор в одну колонку: фото → цвета → карточка (макет m31) */
   .cfg-stage {
     grid-template-columns: 1fr;
-    gap: 34px;
+    gap: 28px;
     min-height: auto;
-    padding: 34px 0;
+    padding: 28px 0;
+  }
+
+  .cfg-preview {
+    order: 1;
+    gap: 20px;
   }
 
   .cfg-colors {
+    order: 2;
     align-items: center;
+  }
+
+  .cfg-card {
+    order: 3;
+    padding: 22px;
+    box-shadow: none;
+  }
+
+  .cfg-preview img {
+    max-width: min(300px, 66vw);
   }
 
   .cfg-swatches {
@@ -2349,24 +2447,67 @@ img {
     text-align: center;
   }
 
-  .cfg-models-track {
-    justify-content: flex-start;
-  }
-
-  .strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .strip-wrap {
-    grid-template-columns: 1fr;
-  }
-
-  .strip-wrap .arrow-lg {
+  /* Модели листаются пальцем, стрелки не нужны */
+  .cfg-models .arrow-btn {
     display: none;
   }
 
+  .cfg-models-track {
+    justify-content: flex-start;
+    gap: 22px;
+    padding: 2px 0 4px;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .cfg-model {
+    padding: 10px 2px 12px;
+    scroll-snap-align: center;
+  }
+
+  /* Лента видов: стрелки — в строку с заголовком, ячейки 2 × 3 */
+  .strip-block {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'head prev next'
+      'strip strip strip'
+      'foot foot foot';
+    align-items: center;
+    column-gap: 10px;
+  }
+
+  .strip-head {
+    grid-area: head;
+    margin-bottom: 0;
+  }
+
+  .strip-wrap {
+    display: contents;
+  }
+
+  .strip-prev {
+    grid-area: prev;
+  }
+
+  .strip-next {
+    grid-area: next;
+  }
+
+  .strip {
+    grid-area: strip;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 16px;
+    overflow-x: visible;
+  }
+
   .strip-cell {
+    padding: 18px 10px 16px;
     border-bottom: 1px solid var(--line);
+  }
+
+  .strip-cell img {
+    height: 82px;
   }
 
   .strip-cell:nth-child(2n) {
@@ -2378,13 +2519,24 @@ img {
   }
 
   .strip-foot {
+    grid-area: foot;
     flex-direction: column;
     align-items: stretch;
-    gap: 18px;
+    gap: 14px;
+    padding-top: 18px;
+  }
+
+  /* Цена и модель уже видны в карточке конфигуратора выше */
+  .strip-foot-info {
+    display: none;
   }
 
   .strip-foot-actions {
     flex-direction: column;
+  }
+
+  .strip-foot-actions .btn-solid {
+    display: none;
   }
 
   .bordered-grid-4,
@@ -2428,26 +2580,94 @@ img {
     grid-template-columns: 1fr;
   }
 
-  .footer-inner {
-    grid-template-columns: 1fr;
-    gap: 40px;
-    padding: 54px 0;
+  /* Шаги: подпись — только у текущего */
+  .stepper {
+    gap: 10px;
+    margin: 18px 0 34px;
   }
 
+  .step:not(.is-active) .step-label {
+    display: none;
+  }
+
+  .summary {
+    padding: 20px;
+  }
+
+  .panel {
+    padding: 22px;
+  }
+
+  /* Строка корзины (макет m36): фото и текст сверху, счётчик и корзина снизу */
   .line-item {
-    grid-template-columns: 52px minmax(0, 1fr);
-    gap: 16px;
-    row-gap: 18px;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'media info info'
+      'qty qty trash';
+    gap: 14px 16px;
+    padding: 16px 18px;
+  }
+
+  .line-item-media {
+    grid-area: media;
+    height: 56px;
+  }
+
+  .line-item-info {
+    grid-area: info;
   }
 
   .line-item .qty {
-    grid-column: 2;
+    grid-area: qty;
+    justify-self: start;
   }
 
   .line-item .icon-plain {
-    grid-column: 2;
+    grid-area: trash;
     justify-self: end;
-    margin-top: -44px;
+  }
+
+  /* Поля ввода от 16px — иначе iOS зумит страницу при фокусе */
+  .field-input,
+  .field-textarea,
+  .panel-textarea,
+  .chat-input input {
+    font-size: 16px;
+  }
+
+  .chat {
+    padding: 18px;
+    min-height: 64vh;
+    min-height: 64dvh;
+  }
+
+  .footer-inner {
+    grid-template-columns: 1fr;
+    gap: 34px;
+    padding: 48px 0;
+  }
+
+  .footer-bottom {
+    padding-bottom: calc(22px + env(safe-area-inset-bottom));
+  }
+
+  /* Кнопка помощи и уведомления не должны налезать на контент */
+  .support-fab {
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    width: 48px;
+    height: 48px;
+  }
+
+  .toasts {
+    left: 16px;
+    right: 16px;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+
+  .toast {
+    min-width: 0;
+    width: 100%;
   }
 
   .bordered-grid-2 {
@@ -2499,7 +2719,98 @@ img {
     gap: 16px;
   }
 
+  .buy-row .btn {
+    width: 100%;
+  }
+
   .btn {
     padding: 14px 22px;
+  }
+
+  .summary-actions {
+    gap: 10px;
+  }
+
+  .modal-actions .btn,
+  .center-state-actions .btn {
+    width: 100%;
+  }
+
+  .center-state-actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    max-width: 320px;
+  }
+
+  .other-card img {
+    height: 84px;
+  }
+
+  .review-card,
+  .bordered-cell {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  .price {
+    font-size: 1.45rem;
+  }
+}
+
+/* Совсем узкие экраны (iPhone SE и подобные) */
+@media (max-width: 400px) {
+  :root {
+    --gutter: 18px;
+  }
+
+  /* Длинные подписи вроде «Подтвердить заказ» должны влезать в одну строку */
+  .btn {
+    padding: 14px 18px;
+    letter-spacing: 0.18em;
+  }
+
+  .strip-cell-title {
+    letter-spacing: 0.12em;
+  }
+
+  .cfg-swatches {
+    gap: 12px;
+  }
+}
+
+/* Тачскрин: увеличенные зоны нажатия */
+@media (hover: none) {
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .arrow-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .arrow-lg {
+    width: 44px;
+    height: 44px;
+  }
+
+  .qty-btn {
+    width: 38px;
+    height: 38px;
+  }
+
+  .icon-plain {
+    padding: 10px;
+    margin: -10px;
+  }
+
+  .pill {
+    padding: 12px 21px;
+  }
+
+  .nav-link {
+    padding: 6px 0;
   }
 }

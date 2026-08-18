@@ -45,15 +45,6 @@ export default function Header({ page, onNavigate, theme, onToggleTheme, cartCou
     <>
       <header className="header">
         <div className="container header-inner">
-          <button
-            type="button"
-            className="icon-btn header-burger"
-            onClick={() => setMenuOpen(true)}
-            aria-label="Открыть меню"
-          >
-            <Menu size={18} />
-          </button>
-
           <button type="button" className="header-logo" onClick={() => go('home')}>
             <Logo />
           </button>
@@ -89,6 +80,15 @@ export default function Header({ page, onNavigate, theme, onToggleTheme, cartCou
             >
               <ShoppingBag size={16} />
               {cartCount > 0 && <span className="badge">{cartCount}</span>}
+            </button>
+
+            <button
+              type="button"
+              className="icon-btn header-burger"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Открыть меню"
+            >
+              <Menu size={18} />
             </button>
           </div>
         </div>

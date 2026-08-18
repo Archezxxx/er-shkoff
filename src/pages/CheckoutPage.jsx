@@ -62,7 +62,7 @@ export default function CheckoutPage({ items, onQty, onRemove, onSubmit, onToast
                 <img src={item.image} alt={item.name} />
               </span>
 
-              <div>
+              <div className="line-item-info">
                 <div className="line-item-name">{item.name}</div>
                 <div className="line-item-model">{item.model}</div>
                 <div className="line-item-price">{formatPrice(item.price)}</div>
@@ -176,7 +176,6 @@ export default function CheckoutPage({ items, onQty, onRemove, onSubmit, onToast
                 <button
                   type="button"
                   className="btn btn-solid"
-                  style={{ flex: 2 }}
                   onClick={toSummary}
                 >
                   К итогу
@@ -219,7 +218,6 @@ export default function CheckoutPage({ items, onQty, onRemove, onSubmit, onToast
                 <button
                   type="button"
                   className="btn btn-solid"
-                  style={{ flex: 2 }}
                   onClick={confirm}
                 >
                   Подтвердить заказ

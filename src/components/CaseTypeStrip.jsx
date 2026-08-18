@@ -2,7 +2,9 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { formatPrice, priceFor } from '../data/products';
 
 /* Лента «ВИД ЧЕХЛА» с главной (стр. 02): шесть ячеек с общей рамкой,
-   круглые стрелки по краям, под лентой — цена и две кнопки. */
+   круглые стрелки по краям, под лентой — цена и две кнопки.
+   На телефоне (макет m31) стрелки уходят в строку с заголовком,
+   ячейки становятся сеткой 2 × 3 — раскладку задаёт CSS. */
 export default function CaseTypeStrip({ products, active, onSelect, model, onOpen, onAdd }) {
   const index = products.findIndex((item) => item.id === active.id);
 
@@ -12,7 +14,7 @@ export default function CaseTypeStrip({ products, active, onSelect, model, onOpe
   };
 
   return (
-    <div>
+    <div className="strip-block">
       <div className="strip-head">
         <span className="label">Вид чехла</span>
       </div>
@@ -20,7 +22,7 @@ export default function CaseTypeStrip({ products, active, onSelect, model, onOpe
       <div className="strip-wrap">
         <button
           type="button"
-          className="arrow-btn arrow-lg"
+          className="arrow-btn arrow-lg strip-prev"
           onClick={() => step(-1)}
           aria-label="Предыдущий вид"
         >
@@ -47,7 +49,7 @@ export default function CaseTypeStrip({ products, active, onSelect, model, onOpe
 
         <button
           type="button"
-          className="arrow-btn arrow-lg"
+          className="arrow-btn arrow-lg strip-next"
           onClick={() => step(1)}
           aria-label="Следующий вид"
         >
@@ -56,7 +58,7 @@ export default function CaseTypeStrip({ products, active, onSelect, model, onOpe
       </div>
 
       <div className="strip-foot">
-        <div>
+        <div className="strip-foot-info">
           <div className="strip-foot-meta">
             {active.name} · {model}
           </div>

@@ -1,9 +1,9 @@
 import { useRef } from 'react';
 import { ArrowDown, Shield, Magnet, Feather, CheckCircle2 } from 'lucide-react';
-import Stripes from '../components/Stripes';
+import Pattern from '../components/Pattern';
 import SectionHead from '../components/SectionHead';
 import Configurator from '../components/Configurator';
-import CaseTypeStrip from '../components/CaseTypeStrip';
+import ReviewsRail from '../components/ReviewsRail';
 import Faq from '../components/Faq';
 import Reveal from '../components/Reveal';
 import {
@@ -11,8 +11,6 @@ import {
   CONFIGURATOR,
   ENGINEERING,
   REVIEWS_SECTION,
-  REVIEWS,
-  REVIEW_CTA,
   FAQ_SECTION
 } from '../data/content';
 import { asset } from '../data/asset';
@@ -24,8 +22,13 @@ const ICONS = {
   check: CheckCircle2
 };
 
-/* Главная (стр. 02): герой, 01 конфигуратор + лента видов,
-   02 инженерия, 03 отзывы, призыв оставить отзыв, 05 помощь. */
+/* Главная (стр. 02): герой, 01 конфигуратор, 02 инженерия, 03 отзывы, 05 помощь.
+
+   Каждый раздел — отдельный экран (класс section-screen): высота в 100dvh и
+   прилипание при прокрутке, чтобы «одна страница занимала один полный экран».
+   Блок «оставьте свой отзыв» с главной убран — призыв живёт на странице отзывов.
+   Выбор вида чехла переехал внутрь конфигуратора: там он теперь рулетка и не
+   занимает отдельный экран. */
 export default function HomePage({
   products,
   models,
@@ -49,8 +52,8 @@ export default function HomePage({
 
   return (
     <>
-      <section className="hero">
-        <Stripes variant="graphite" />
+      <section className="hero section-screen">
+        <Pattern />
 
         <div className="container hero-grid">
           <div>
@@ -79,7 +82,9 @@ export default function HomePage({
         </button>
       </section>
 
-      <section className="section" ref={cfgRef}>
+      <section className="section section-screen" ref={cfgRef}>
+        <Pattern />
+
         <div className="container">
           <SectionHead
             num={CONFIGURATOR.num}
@@ -98,22 +103,14 @@ export default function HomePage({
             color={color}
             onColor={onColor}
             onAdd={onAdd}
+            products={products}
+            onCase={onCase}
+            onOpenProduct={onOpenProduct}
           />
-
-          <div style={{ marginTop: '54px' }}>
-            <CaseTypeStrip
-              products={products}
-              active={activeCase}
-              onSelect={onCase}
-              model={model}
-              onOpen={onOpenProduct}
-              onAdd={onAdd}
-            />
-          </div>
         </div>
       </section>
 
-      <section className="section">
+      <section className="section section-screen">
         <div className="container">
           <SectionHead
             num={ENGINEERING.num}
@@ -140,7 +137,9 @@ export default function HomePage({
         </div>
       </section>
 
-      <section className="section">
+      <section className="section section-screen">
+        <Pattern />
+
         <div className="container">
           <SectionHead
             num={REVIEWS_SECTION.num}
@@ -150,42 +149,11 @@ export default function HomePage({
             layout="below"
           />
 
-          <div className="reviews-grid">
-            {REVIEWS.map((review, i) => (
-              <Reveal key={review.id} className="review-card" delay={i * 70}>
-                <span className="review-quote">&laquo;</span>
-                <p className="review-text">{review.text}</p>
-                <span className="review-author">
-                  — {review.author} · {review.city}
-                </span>
-              </Reveal>
-            ))}
-          </div>
+          <ReviewsRail onAll={onReviews} />
         </div>
       </section>
 
-      <section className="section">
-        <div className="container">
-          <SectionHead
-            num={REVIEW_CTA.num}
-            eyebrow={REVIEW_CTA.eyebrow}
-            title={REVIEW_CTA.title}
-          />
-          <p className="body-text" style={{ marginTop: '22px' }}>
-            {REVIEW_CTA.lead}
-          </p>
-          <button
-            type="button"
-            className="btn btn-solid"
-            style={{ marginTop: '48px' }}
-            onClick={onReviews}
-          >
-            {REVIEW_CTA.button}
-          </button>
-        </div>
-      </section>
-
-      <section className="section">
+      <section className="section section-screen">
         <div className="container">
           <SectionHead
             num={FAQ_SECTION.num}

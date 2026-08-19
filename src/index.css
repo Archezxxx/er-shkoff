@@ -1,8 +1,24 @@
 /* ==========================================================================
-   ер.шкофф — дизайн-система, снятая с PDF-макетов
+   ер.шкофф — дизайн-система, снятая с PDF-макетов и брендбука logo-mat
+   Палитра брендбука: #ffffff / #404040 / #181818 / #000000
    Светлая тема: #ffffff / #f9f9f9 / #ececec / #000000
    Тёмная тема:  #000000 / #050505 / #1a1a1a / #ffffff
    ========================================================================== */
+
+/* Фирменное начертание из папки logo-mat (ERshok.ttf, переведён в woff2).
+   В нём всего 77 глифов: пробел, цифры и кириллица в двух регистрах — ни
+   латиницы, ни знаков препинания. Точки в нём нет вовсе, поэтому набрать им
+   «ер.шкофф» невозможно: логотип отрисован вектором.
+   Здесь шрифт достаётся только мелким прописным подписям и цифрам разделов, а
+   unicode-range страхует — всё, чего в шрифте нет, тихо уходит в Manrope. */
+@font-face {
+  font-family: 'ERshok';
+  src: url('./assets/fonts/ershok.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0020, U+0030-0039, U+0401, U+0410-044F, U+0451;
+}
 
 :root {
   /* Поверхности */
@@ -23,10 +39,9 @@
   --inv-bg-hover: #000000;
   --inv-fg: #ffffff;
 
-  /* Диагональные полосы */
-  --stripe-1: #d8d8d8;
-  --stripe-2: #ebebeb;
-  --stripe-3: #a8a8a8;
+  /* Фирменный паттерн из брендбука: монохром, приглушённый до уровня подложки */
+  --pattern-ink: #181818;
+  --pattern-alpha: 0.08;
 
   /* Панель чата поддержки */
   --chat-bg: #000000;
@@ -36,9 +51,12 @@
 
   --font-display: 'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-body: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  /* Фирменное начертание для мелких прописных подписей и цифр */
+  --font-brand: 'ERshok', 'Manrope', 'Segoe UI', system-ui, sans-serif;
 
   --container: 1200px;
   --gutter: 24px;
+  --header-h: 72px;
 
   --r-pill: 999px;
   --r-panel: 26px;
@@ -64,9 +82,8 @@
   --inv-bg-hover: #e6e6e6;
   --inv-fg: #000000;
 
-  --stripe-1: #262626;
-  --stripe-2: #161616;
-  --stripe-3: #3d3d3d;
+  --pattern-ink: #ffffff;
+  --pattern-alpha: 0.07;
 
   --chat-bg: #0d0d0d;
   --chat-fg: #ffffff;
@@ -87,6 +104,13 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
+  /* Пункт 3: разделы прилипают по вертикали. Прокручивается именно html —
+     у body по горизонтали overflow: hidden, но скролл-контейнером он не
+     становится, поэтому прилипание объявляем здесь. */
+  scroll-snap-type: y proximity;
+  /* Липкая шапка не должна накрывать начало раздела ни при прилипании,
+     ни при переходе по внутренней ссылке */
+  scroll-padding-top: var(--header-h);
 }
 
 /* На тачскрине не мигаем серым квадратом по тапу */
@@ -240,14 +264,43 @@ img {
   width: 100%;
   max-width: var(--container);
   margin: 0 auto;
-  padding: 0 var(--gutter);
+  /* Пункты 2 и 6: на мобильном текст не должен липнуть к граням экрана,
+     а на телефонах с вырезом — заезжать под скруглённые углы */
+  padding-inline: max(var(--gutter), env(safe-area-inset-left))
+    max(var(--gutter), env(safe-area-inset-right));
 }
 
 .section {
   padding: 96px 0;
   border-top: 1px solid var(--line);
   /* липкая шапка не должна накрывать блок при переходе по стрелке */
-  scroll-margin-top: 80px;
+  scroll-margin-top: var(--header-h);
+}
+
+/* Пункт 3: один раздел — один полный экран.
+
+   Прилипание proximity, а не mandatory: mandatory запрещает остановиться между
+   экранами, и если содержимое раздела всё же выше экрана (мелкий телефон,
+   крупный системный шрифт), часть его становится недостижимой. Поэтому высота —
+   минимум в экран, а по-настоящему цельным раздел делает вертикальное
+   центрирование. Единицы dvh, а не vh: на мобильных с прячущейся адресной
+   строкой vh считает экран выше, чем он есть, и низ раздела уезжает. */
+.section-screen {
+  position: relative;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  scroll-snap-align: start;
+  /* Отступы меньше, чем у обычного раздела: 96px сверху и снизу вместе с
+     содержимым выходят выше экрана, а центрирование их и так разводит (пункт 9) */
+  padding-block: 40px;
+}
+
+/* Содержимое лежит над паттерном */
+.section-screen > .container {
+  position: relative;
+  z-index: 1;
 }
 
 .section-head {
@@ -495,43 +548,45 @@ img {
 }
 
 .header-inner {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 24px;
-  height: 72px;
+  height: var(--header-h);
 }
 
+/* Логотип — вектор, снятый 1:1 с брендбука, отрисованный CSS-маской.
+   Один монохромный файл обслуживает обе темы: подложка красится в currentColor,
+   поэтому логотип наследует цвет текста там, где стоит.
+   Пропорции жёстко заданы через aspect-ratio, чтобы вектор не плющило. */
+.logo,
+.logo-lockup {
+  display: block;
+  flex: none;
+  background-color: currentColor;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+/* Начертание «ер.шкофф» — 292 × 60 */
 .logo {
-  font-family: var(--font-display);
-  font-size: 1.4rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1;
-  white-space: nowrap;
+  width: 130px;
+  aspect-ratio: 292 / 60;
+  -webkit-mask-image: url('./assets/brand/wordmark.svg');
+  mask-image: url('./assets/brand/wordmark.svg');
 }
 
-.logo-caps {
-  text-transform: uppercase;
-}
-
-.logo-stack {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-}
-
-.logo-stack .logo {
-  font-size: 2rem;
-}
-
-.logo-tagline {
-  font-size: 8.5px;
-  font-weight: 500;
-  letter-spacing: 0.26em;
-  text-transform: uppercase;
-  color: var(--fg-2);
+/* Логотип с подписью «твой стиль под защитой» — 292 × 82 */
+.logo-lockup {
+  width: 172px;
+  aspect-ratio: 292 / 82;
+  -webkit-mask-image: url('./assets/brand/lockup.svg');
+  mask-image: url('./assets/brand/lockup.svg');
 }
 
 .nav {
@@ -565,9 +620,24 @@ img {
   display: none;
 }
 
+/* Пункт 14: листаем вниз — логотип уезжает в центр шапки, вверх — возвращается.
+   Логотип вынут из потока, поэтому вместо него ничего не «прыгает»; nav и
+   иконки прижаты вправо. Анимируем left вместе с transform: значения в px и %
+   интерполируются нормально, а сдвиг на translateX(-50%) центрирует логотип по
+   своей ширине, какой бы она ни была. */
 .header-logo {
+  position: absolute;
+  top: 50%;
+  left: var(--gutter);
   display: inline-flex;
   align-items: center;
+  transform: translateY(-50%);
+  transition: left var(--t), transform var(--t);
+}
+
+.header.is-logo-centered .header-logo {
+  left: 50%;
+  transform: translate(-50%, -50%);
 }
 
 /* Мобильное меню-оверлей (стр. 35) */
@@ -617,69 +687,20 @@ img {
 
 /* ----------------------------------------------------------- подвал ---- */
 
+/* Раскладка подвала переехала в styles/footer.css (пункт 13): он подключён
+   после этого файла, поэтому держать здесь ещё один набор правил — верный
+   способ потом полдня искать, откуда взялся лишний отступ. */
 .footer {
   border-top: 1px solid var(--line);
 }
 
-.footer-inner {
-  display: grid;
-  grid-template-columns: 1.2fr 1fr 1fr;
-  gap: 48px;
-  padding: 72px 0;
-}
-
-.footer-brand .logo-stack {
-  align-items: center;
-}
-
-.footer-note {
-  margin-top: 22px;
-  font-size: 13px;
-  line-height: 1.7;
-  color: var(--fg-2);
-  white-space: pre-line;
-}
-
-.footer-col-title {
-  margin-bottom: 18px;
-}
-
-.footer-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  list-style: none;
-}
-
-.footer-list button,
-.footer-list a,
-.footer-list span {
-  display: inline-block;
-  text-align: left;
-  font-size: 13.5px;
-  color: var(--fg-2);
-  transition: color var(--t-fast);
-}
-
-.footer-list button:hover,
-.footer-list a:hover {
-  color: var(--fg);
-}
-
-.footer-bottom {
-  border-top: 1px solid var(--line);
-  padding: 22px 0;
-  text-align: center;
-  font-size: 12px;
-  color: var(--fg-3);
-}
-
 /* ------------------------------------------------------------- герой ---- */
 
+/* Высоту задаёт .section-screen (100dvh): фиксированные 620px здесь стояли бы
+   позже в файле и перебивали бы её, а герой должен быть ровно на экран (пункт 3) */
 .hero {
   position: relative;
   overflow: hidden;
-  min-height: 620px;
   display: flex;
   align-items: center;
 }
@@ -692,7 +713,7 @@ img {
   gap: 40px;
   align-items: center;
   width: 100%;
-  padding: 80px 0 110px;
+  padding: 40px 0 76px;
 }
 
 .hero-eyebrow {
@@ -710,9 +731,11 @@ img {
   justify-content: center;
 }
 
+/* Чехол вытянутый: ограничиваем по высоте, иначе он один съедает весь экран */
 .hero-photo img {
-  width: 100%;
-  max-width: 420px;
+  width: auto;
+  max-width: 100%;
+  max-height: min(58dvh, 520px);
   filter: drop-shadow(0 40px 70px rgba(0, 0, 0, 0.16));
 }
 
@@ -745,7 +768,7 @@ img {
 /* ---------------------------------------------------- конфигуратор ---- */
 
 .cfg {
-  margin-top: 54px;
+  margin-top: 28px;
 }
 
 .cfg-models {
@@ -797,44 +820,47 @@ img {
   background: var(--fg);
 }
 
+/* Пункт 9: раздел должен влезать в один экран, поэтому подложка больше не
+   держит фиксированные 520px — её высоту задаёт сам чехол (см. .cfg-preview img).
+   Колонок теперь две: цвета уехали в карточку (пункт 7). */
 .cfg-stage {
   position: relative;
   overflow: hidden;
-  margin-top: 40px;
+  margin-top: 22px;
   display: grid;
-  grid-template-columns: 150px 1fr 300px;
-  gap: 32px;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 28px;
   align-items: center;
-  min-height: 520px;
-  padding: 48px 0;
+  padding: 24px 0;
 }
 
+/* Пункт 7: цвета внутри карточки, со своими отступами. Раньше они висели
+   поверх подложки вплотную к её краю, и подпись цвета вылезала из бокса. */
 .cfg-colors {
-  position: relative;
-  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 20px;
+  gap: 10px;
 }
 
 .cfg-swatches {
   display: flex;
-  flex-direction: column;
-  gap: 18px;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .cfg-swatch {
-  width: 46px;
-  height: 46px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   border: 1px solid var(--line);
+  background: var(--swatch, var(--surface-2));
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
   transition: transform var(--t-fast), box-shadow var(--t-fast);
 }
 
 .cfg-swatch:hover {
-  transform: scale(1.06);
+  transform: scale(1.08);
 }
 
 .cfg-swatch.is-active {
@@ -844,9 +870,11 @@ img {
 .cfg-color-name {
   font-size: 10px;
   font-weight: 500;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--fg-2);
+  /* Длинное название переносится, а не растягивает карточку */
+  overflow-wrap: anywhere;
 }
 
 .cfg-preview {
@@ -855,12 +883,15 @@ img {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 30px;
+  gap: 16px;
 }
 
+/* Высоту ограничиваем в dvh, а не ширину: чехол вытянутый, и именно он решает,
+   влезет ли раздел в экран (пункт 9). */
 .cfg-preview img {
-  width: 100%;
-  max-width: 320px;
+  width: auto;
+  max-width: 100%;
+  max-height: min(44dvh, 400px);
   filter: drop-shadow(0 30px 60px rgba(0, 0, 0, 0.18));
   transition: transform var(--t), opacity var(--t);
 }
@@ -895,163 +926,161 @@ img {
   text-align: center;
 }
 
-/* Плавающая карточка цены справа */
+/* Карточка справа: название и цена в строку, ниже цвета, кнопки и характеристики */
 .cfg-card {
   position: relative;
   z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   background: var(--bg);
   border: 1px solid var(--line);
-  padding: 26px;
+  padding: 22px;
   box-shadow: 0 30px 60px rgba(0, 0, 0, 0.08);
+}
+
+.cfg-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
 }
 
 .cfg-card-name {
   font-size: 10.5px;
   font-weight: 500;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
-  text-align: right;
   color: var(--fg);
 }
 
 .cfg-card-price {
-  margin-top: 12px;
-  text-align: right;
+  white-space: nowrap;
 }
 
-.cfg-card-meta {
-  margin-top: 8px;
-  font-size: 9.5px;
-  font-weight: 500;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  text-align: right;
-  color: var(--fg-3);
-}
-
-.cfg-card .btn {
-  margin-top: 22px;
-}
-
-.cfg-specs {
-  margin-top: 22px;
-  display: flex;
-  flex-direction: column;
+.cfg-card-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+}
+
+/* Подписи кнопок в карточке узкие, поэтому трекинг чуть плотнее */
+.cfg-card-actions .btn {
+  padding: 13px 12px;
+  letter-spacing: 0.16em;
+}
+
+/* Характеристики в две колонки — так карточка ниже и раздел влезает в экран */
+.cfg-specs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .cfg-spec {
   border: 1px solid var(--line);
-  padding: 11px 14px;
+  padding: 9px 12px;
 }
 
 .cfg-spec-value {
-  margin-top: 4px;
-  font-size: 12.5px;
+  margin-top: 3px;
+  font-size: 12px;
   color: var(--fg-2);
 }
 
-/* -------------------------------------------------- вид чехла (лента) ---- */
+/* ------------------------------------------------- вид чехла (рулетка) ---- */
 
-.strip-head {
+/* Пункт 8: вместо ленты из шести ячеек — рулетка. Выбран тот вариант, что стоит
+   в центре дорожки. Крайние ячейки доезжают до центра за счёт
+   padding-inline: 50% минус половина ячейки — процент считается от ширины
+   родителя, поэтому дорожка и .roulette-viewport обязаны быть одной ширины
+   (на этом же расчёте держится центрирование в CaseRoulette.jsx). */
+.roulette {
+  margin-top: 18px;
+}
+
+.roulette-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 18px;
+  margin-bottom: 10px;
 }
 
-/* Стрелки стоят слева и справа от ленты (стр. 02) */
-.strip-wrap {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 22px;
-  align-items: center;
-}
-
-.strip-arrows {
+.roulette-arrows {
   display: flex;
-  gap: 10px;
+  gap: 8px;
 }
 
-.strip {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  border: 1px solid var(--line);
+/* Края растворяются, чтобы центр читался как выбранный */
+.roulette-viewport {
+  position: relative;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
+}
+
+.roulette-track {
+  --cell: 128px;
+  position: relative;
+  display: flex;
+  gap: 8px;
+  padding-inline: calc(50% - var(--cell) / 2);
   overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
   scrollbar-width: none;
 }
 
-.strip::-webkit-scrollbar {
+.roulette-track::-webkit-scrollbar {
   display: none;
 }
 
-.strip-cell {
-  position: relative;
+.roulette-track:focus-visible {
+  outline: 1px solid var(--fg-3);
+  outline-offset: 3px;
+}
+
+.roulette-cell {
+  flex: 0 0 var(--cell);
+  scroll-snap-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
-  gap: 14px;
-  padding: 22px 12px 20px;
-  border-right: 1px solid var(--line);
-  background: var(--bg);
-  transition: background-color var(--t-fast), box-shadow var(--t-fast);
+  gap: 8px;
+  padding: 12px 8px 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  opacity: 0.42;
+  transform: scale(0.86);
+  transition: opacity var(--t), transform var(--t), border-color var(--t),
+    background-color var(--t);
 }
 
-.strip-cell:last-child {
-  border-right: 0;
-}
-
-.strip-cell:hover {
-  background: var(--surface);
-}
-
-.strip-cell.is-active {
-  box-shadow: inset 0 0 0 1px var(--fg-3);
-}
-
-.strip-cell img {
-  height: 96px;
+.roulette-cell img {
+  height: 84px;
   width: auto;
   object-fit: contain;
 }
 
-.strip-cell-title {
-  text-align: center;
-  font-size: 9.5px;
+.roulette-cell-title {
+  font-size: 9px;
   font-weight: 500;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  line-height: 1.9;
-}
-
-.strip-cell-title span {
-  display: block;
+  text-align: center;
   color: var(--fg-3);
-  font-weight: 400;
+  white-space: nowrap;
 }
 
-.strip-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 26px 0 0;
+.roulette-cell.is-active {
+  opacity: 1;
+  transform: scale(1);
+  border-color: var(--line);
+  background: var(--bg);
 }
 
-.strip-foot-meta {
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--fg-2);
-  margin-bottom: 8px;
-}
-
-.strip-foot-actions {
-  display: flex;
-  gap: 12px;
+.roulette-cell.is-active .roulette-cell-title {
+  color: var(--fg);
 }
 
 /* ------------------------------------------------- сетка с общей рамкой ---- */
@@ -1108,38 +1137,76 @@ img {
 
 /* ----------------------------------------------------------- отзывы ---- */
 
-.reviews-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border: 1px solid var(--line);
+/* Пункт 17. На большом экране это три карточки в ряд, как в макете (стр. 03);
+   ниже 900px тот же блок становится лентой со scroll-snap и автопрокруткой,
+   и под ней появляются точки. Переключение — в медиазапросе, разметка одна. */
+.reviews {
   margin-top: 22px;
 }
 
-.review-card {
-  padding: 26px 24px 22px;
-  border-right: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
+.reviews-rail {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--line);
 }
 
-.review-card:last-child {
+/* В разметке шесть свежих отзывов: на десктопе видны три, иначе раздел уезжает
+   во вторую строку и перестаёт влезать в экран (пункт 3). */
+.reviews-rail > .review-card:nth-child(n + 4) {
+  display: none;
+}
+
+.reviews-rail > .review-card {
+  border-right: 1px solid var(--line);
+}
+
+.reviews-rail > .review-card:nth-child(3) {
   border-right: 0;
 }
 
-.review-quote {
-  font-family: var(--font-display);
-  font-size: 1.1rem;
-  font-weight: 400;
-  line-height: 1;
+.review-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px 22px 20px;
+}
+
+.review-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Звёзды монохромные: цветов палитра брендбука не предусматривает */
+.stars {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.star {
   color: var(--fg-4);
 }
 
+.star.is-on {
+  color: var(--fg);
+  fill: currentColor;
+}
+
+.review-date {
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--fg-3);
+}
+
 .review-text {
-  font-size: 13.5px;
-  line-height: 1.8;
-  color: var(--fg-2);
   flex: 1;
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: var(--fg-2);
 }
 
 .review-author {
@@ -1148,6 +1215,102 @@ img {
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--fg-3);
+}
+
+.reviews-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 18px;
+  margin-top: 20px;
+}
+
+/* Точки нужны только ленте, поэтому на десктопе их нет */
+.reviews-dots {
+  display: none;
+  align-items: center;
+  gap: 7px;
+}
+
+.reviews-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--fg);
+  opacity: 0.28;
+  transition: opacity var(--t-fast), transform var(--t-fast);
+}
+
+.reviews-dot.is-active {
+  opacity: 1;
+  transform: scale(1.3);
+}
+
+/* --- страница всех отзывов: сводка, фильтры по оценкам, список --- */
+
+.reviews-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 34px;
+  margin-top: 26px;
+}
+
+.reviews-score {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.reviews-score-value {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.reviews-summary-lead {
+  flex: 1 1 240px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--fg-2);
+}
+
+.reviews-filters {
+  margin-top: 24px;
+}
+
+.reviews-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 1px solid var(--line);
+  margin-top: 18px;
+}
+
+.reviews-list > .review-card {
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.reviews-list > .review-card:nth-child(2n) {
+  border-right: 0;
+}
+
+.reviews-list > .review-card:nth-last-child(-n + 2) {
+  border-bottom: 0;
+}
+
+.reviews-empty {
+  margin-top: 22px;
+  padding: 34px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  text-align: center;
+  color: var(--fg-3);
+}
+
+.reviews-write-title {
+  margin-top: 52px;
 }
 
 /* Призыв оставить отзыв (стр. 07) */
@@ -2231,71 +2394,56 @@ img {
   }
 }
 
-/* --------------------------------------------- диагональные полосы ---- */
+/* ------------------------------------------------- фирменный паттерн ---- */
 
-.stripes {
+/* Пункты 4 и 12: паттерн из брендбука, снятый с PDF 1:1 — диагональные штрихи
+   со срезанными по горизонтали концами, четыре толщины и пять степеней
+   прозрачности (assets/brand/pattern.svg). Штрихи внутри плитки отступают от её
+   краёв, поэтому обычный repeat стыкуется без швов.
+
+   Слоёв два, а не один: прозрачность штрихов живёт в самом svg и работает как
+   маска, а внешний слой гасит паттерн к краям уже своей маской-градиентом.
+   Свести это в один слой мешает mask-composite — поддержка ещё неровная.
+   Цвет монохромной плитки задаёт тема: файл красится background-color. */
+.pattern {
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
+  opacity: var(--pattern-alpha);
 }
 
-.stripes svg {
-  width: 100%;
-  height: 100%;
+.pattern-ink {
+  position: absolute;
+  inset: 0;
   display: block;
+  background-color: var(--pattern-ink);
+  -webkit-mask-image: url('./assets/brand/pattern.svg');
+  mask-image: url('./assets/brand/pattern.svg');
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+  -webkit-mask-size: 866px 564px;
+  mask-size: 866px 564px;
 }
 
-/* Четыре цветовых варианта паттерна (стр. 09 / 20) */
-.stripes-graphite {
-  --s1: var(--stripe-1);
-  --s2: var(--stripe-2);
-  --s3: var(--stripe-3);
+/* Паттерн не должен спорить с текстом, поэтому к краям он растворяется */
+.pattern-fade-edges {
+  -webkit-mask-image: radial-gradient(115% 92% at 50% 14%, #000 40%, transparent 100%);
+  mask-image: radial-gradient(115% 92% at 50% 14%, #000 40%, transparent 100%);
 }
 
-.stripes-tan {
-  --s1: #e6d7c0;
-  --s2: #f3ebe0;
-  --s3: #d2bb99;
-}
-
-.stripes-blue {
-  --s1: #ccd9e6;
-  --s2: #e4ecf4;
-  --s3: #a9c0d6;
-}
-
-.stripes-olive {
-  --s1: #d5dac9;
-  --s2: #e9ece2;
-  --s3: #b6bfa5;
-}
-
-[data-theme='dark'] .stripes-tan {
-  --s1: #322a1f;
-  --s2: #1d1811;
-  --s3: #493d2d;
-}
-
-[data-theme='dark'] .stripes-blue {
-  --s1: #1c2733;
-  --s2: #111820;
-  --s3: #2c3d4f;
-}
-
-[data-theme='dark'] .stripes-olive {
-  --s1: #242a1e;
-  --s2: #161a12;
-  --s3: #37402d;
+.pattern-fade-none {
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 /* -------------------------------------------------------- адаптив ---- */
 
 @media (max-width: 1080px) {
   .cfg-stage {
-    grid-template-columns: 120px 1fr 260px;
-    gap: 20px;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 22px;
   }
 
   .card-grid {
@@ -2315,7 +2463,11 @@ img {
 @media (max-width: 900px) {
   .section {
     padding: 66px 0;
-    scroll-margin-top: 66px;
+    scroll-margin-top: var(--header-h);
+  }
+
+  .section-screen {
+    padding-block: 24px;
   }
 
   .stack-page {
@@ -2331,13 +2483,22 @@ img {
     display: inline-flex;
   }
 
+  /* Шапка ниже — правим токен, а не высоту: от него же зависит
+     scroll-padding-top, иначе заголовок раздела уезжает под шапку (пункт 11).
+     Отступ по краям на телефоне больше обычного: пункты 2 и 6 — текст не должен
+     подходить к граням экрана. */
+  :root {
+    --header-h: 64px;
+    --gutter: 26px;
+  }
+
   .header-inner {
-    height: 64px;
     gap: 12px;
   }
 
+  /* Лого теперь не текст, а маска, поэтому масштаб задаёт ширина */
   .header-inner .logo {
-    font-size: 1.3rem;
+    width: 112px;
   }
 
   .header-actions {
@@ -2383,13 +2544,9 @@ img {
 
   .hero-grid {
     grid-template-columns: 1fr;
-    gap: 26px;
-    padding: 40px 0 88px;
+    gap: 22px;
+    padding: 24px 0 64px;
     text-align: left;
-  }
-
-  .hero {
-    min-height: auto;
   }
 
   .h1-hero {
@@ -2401,50 +2558,37 @@ img {
   }
 
   .hero-photo img {
+    max-height: 40dvh;
     max-width: min(300px, 72vw);
     margin: 0 auto;
   }
 
-  /* Конфигуратор в одну колонку: фото → цвета → карточка (макет m31) */
+  /* Конфигуратор в одну колонку: фото, под ним карточка с цветами (макет m31) */
   .cfg-stage {
     grid-template-columns: 1fr;
-    gap: 28px;
-    min-height: auto;
-    padding: 28px 0;
+    gap: 18px;
+    padding: 18px 0;
   }
 
   .cfg-preview {
     order: 1;
-    gap: 20px;
-  }
-
-  .cfg-colors {
-    order: 2;
-    align-items: center;
+    gap: 12px;
   }
 
   .cfg-card {
-    order: 3;
-    padding: 22px;
+    order: 2;
+    padding: 18px;
     box-shadow: none;
   }
 
   .cfg-preview img {
-    max-width: min(300px, 66vw);
+    max-height: min(38dvh, 320px);
   }
 
-  .cfg-swatches {
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 14px;
-  }
-
-  .cfg-color-name,
-  .cfg-card-name,
-  .cfg-card-price,
-  .cfg-card-meta {
-    text-align: center;
+  /* Палец должен попадать по кружку, поэтому на телефоне цвета крупнее */
+  .cfg-swatch {
+    width: 36px;
+    height: 36px;
   }
 
   /* Модели листаются пальцем, стрелки не нужны */
@@ -2465,82 +2609,17 @@ img {
     scroll-snap-align: center;
   }
 
-  /* Лента видов: стрелки — в строку с заголовком, ячейки 2 × 3 */
-  .strip-block {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    grid-template-areas:
-      'head prev next'
-      'strip strip strip'
-      'foot foot foot';
-    align-items: center;
-    column-gap: 10px;
+  /* Рулетка видов: ячейка чуть уже, чтобы по краям виднелись соседние
+     варианты — иначе непонятно, что её можно крутить (пункт 8) */
+  .roulette-track {
+    --cell: 116px;
   }
 
-  .strip-head {
-    grid-area: head;
-    margin-bottom: 0;
+  .roulette-cell img {
+    height: 76px;
   }
 
-  .strip-wrap {
-    display: contents;
-  }
-
-  .strip-prev {
-    grid-area: prev;
-  }
-
-  .strip-next {
-    grid-area: next;
-  }
-
-  .strip {
-    grid-area: strip;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin-top: 16px;
-    overflow-x: visible;
-  }
-
-  .strip-cell {
-    padding: 18px 10px 16px;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .strip-cell img {
-    height: 82px;
-  }
-
-  .strip-cell:nth-child(2n) {
-    border-right: 0;
-  }
-
-  .strip-cell:nth-last-child(-n + 2) {
-    border-bottom: 0;
-  }
-
-  .strip-foot {
-    grid-area: foot;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 14px;
-    padding-top: 18px;
-  }
-
-  /* Цена и модель уже видны в карточке конфигуратора выше */
-  .strip-foot-info {
-    display: none;
-  }
-
-  .strip-foot-actions {
-    flex-direction: column;
-  }
-
-  .strip-foot-actions .btn-solid {
-    display: none;
-  }
-
-  .bordered-grid-4,
-  .reviews-grid {
+  .bordered-grid-4 {
     grid-template-columns: 1fr;
   }
 
@@ -2553,12 +2632,67 @@ img {
     border-bottom: 0;
   }
 
-  .review-card {
+  /* Пункт 17: отзывы превращаются в ленту, которая листается сама.
+     Карточка ровно по ширине контейнера — тогда её текст держит отступ от краёв
+     экрана (пункт 6), а snap всегда доводит карточку до края. */
+  .reviews-rail {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    border: 0;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .reviews-rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .reviews-rail > .review-card {
+    flex: 0 0 100%;
+    border: 1px solid var(--line);
+    scroll-snap-align: start;
+  }
+
+  /* В ленте видны все шесть свежих отзывов, а не три, как на десктопе */
+  .reviews-rail > .review-card:nth-child(n + 4) {
+    display: flex;
+  }
+
+  .reviews-rail > .review-card:nth-child(3) {
+    border-right: 1px solid var(--line);
+  }
+
+  /* Точки и кнопка в столбик: в строку они не влезают на 390px */
+  .reviews-foot {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .reviews-dots {
+    display: flex;
+    justify-content: center;
+  }
+
+  .reviews-all {
+    width: 100%;
+  }
+
+  .reviews-list {
+    grid-template-columns: 1fr;
+  }
+
+  .reviews-list > .review-card {
     border-right: 0;
+  }
+
+  .reviews-list > .review-card:nth-last-child(-n + 2) {
     border-bottom: 1px solid var(--line);
   }
 
-  .review-card:last-child {
+  .reviews-list > .review-card:last-child {
     border-bottom: 0;
   }
 
@@ -2639,16 +2773,6 @@ img {
     padding: 18px;
     min-height: 64vh;
     min-height: 64dvh;
-  }
-
-  .footer-inner {
-    grid-template-columns: 1fr;
-    gap: 34px;
-    padding: 48px 0;
-  }
-
-  .footer-bottom {
-    padding-bottom: calc(22px + env(safe-area-inset-bottom));
   }
 
   /* Кнопка помощи и уведомления не должны налезать на контент */
@@ -2761,7 +2885,7 @@ img {
 /* Совсем узкие экраны (iPhone SE и подобные) */
 @media (max-width: 400px) {
   :root {
-    --gutter: 18px;
+    --gutter: 20px;
   }
 
   /* Длинные подписи вроде «Подтвердить заказ» должны влезать в одну строку */
@@ -2770,7 +2894,7 @@ img {
     letter-spacing: 0.18em;
   }
 
-  .strip-cell-title {
+  .roulette-cell-title {
     letter-spacing: 0.12em;
   }
 
@@ -2808,6 +2932,12 @@ img {
 
   .pill {
     padding: 12px 21px;
+  }
+
+  /* Кружок цвета — тач-цель, а не декорация */
+  .cfg-swatch {
+    width: 38px;
+    height: 38px;
   }
 
   .nav-link {

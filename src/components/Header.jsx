@@ -3,8 +3,8 @@ import { Menu, X, ShoppingBag, Sun, Moon } from 'lucide-react';
 import Logo from './Logo';
 import { BRAND } from '../data/content';
 
-/* Навигация шапки — как в макетах: КАТАЛОГ, О БРЕНДЕ, тема, корзина.
-   На мобильном (стр. 35) вместо меню — бургер и оверлей на весь экран. */
+/* Навигация шапки: КАТАЛОГ, О БРЕНДЕ, тема, корзина.
+   На мобильном вместо меню — бургер и оверлей на весь экран. */
 const NAV = [
   { id: 'catalog', label: 'Каталог' },
   { id: 'about', label: 'О бренде' }
@@ -20,6 +20,8 @@ const MOBILE_NAV = [
 
 export default function Header({ page, onNavigate, theme, onToggleTheme, cartCount }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  /* Листаем вниз — логотип уезжает в центр шапки, вверх — возвращается */
+  const [logoCentered, setLogoCentered] = useState(false);
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? 'hidden' : '';
@@ -36,6 +38,34 @@ export default function Header({ page, onNavigate, theme, onToggleTheme, cartCou
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  useEffect(() => {
+    let last = window.scrollY;
+    let frame = 0;
+
+    const read = () => {
+      frame = 0;
+      const y = window.scrollY;
+      /* Порог в 6px — чтобы логотип не дёргался от инерции прокрутки */
+      if (y < 48) setLogoCentered(false);
+      else if (y > last + 6) setLogoCentered(true);
+      else if (y < last - 6) setLogoCentered(false);
+      last = y;
+    };
+
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(read);
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  /* Новая страница начинается сверху — логотип тоже возвращается на место */
+  useEffect(() => setLogoCentered(false), [page]);
+
   const go = (id) => {
     setMenuOpen(false);
     onNavigate(id);
@@ -43,7 +73,7 @@ export default function Header({ page, onNavigate, theme, onToggleTheme, cartCou
 
   return (
     <>
-      <header className="header">
+      <header className={`header ${logoCentered ? 'is-logo-centered' : ''}`.trim()}>
         <div className="container header-inner">
           <button type="button" className="header-logo" onClick={() => go('home')}>
             <Logo />
@@ -74,7 +104,7 @@ export default function Header({ page, onNavigate, theme, onToggleTheme, cartCou
 
             <button
               type="button"
-              className="icon-btn"
+              className="icon-btn header-cart"
               onClick={() => go('cart')}
               aria-label="Корзина"
             >
@@ -119,6 +149,19 @@ export default function Header({ page, onNavigate, theme, onToggleTheme, cartCou
                 {item.label}
               </button>
             ))}
+
+            {/* Корзина — в том же меню под тремя полосками */}
+            <button
+              type="button"
+              className="mobile-menu-link mobile-menu-cart"
+              onClick={() => go('cart')}
+            >
+              <span className="mobile-menu-cart-label">
+                <ShoppingBag size={19} strokeWidth={1.5} />
+                Корзина
+              </span>
+              {cartCount > 0 && <span className="mobile-menu-count">{cartCount}</span>}
+            </button>
           </nav>
 
           <span className="mobile-menu-tagline">{BRAND.tagline}</span>

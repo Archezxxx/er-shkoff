@@ -4,10 +4,14 @@ dist/
 
 # исходные макеты и черновики распаковки PDF (лежат локально, в репозиторий не нужны)
 *.pdf
+# ...кроме брендбука: исходники лого от заказчика нужны в репозитории
+!logo-mat/*.pdf
 _preview/
 _extract/
 _extract2/
 _fig/
+_brand/
+_fontcheck.png
 inspect_pages/
 rendered_pages/
 rendered_groups/

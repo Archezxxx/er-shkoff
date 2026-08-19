@@ -1,9 +1,10 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-/* base — подкаталог GitHub Pages (https://<логин>.github.io/er-shkoff/).
-   Для своего домена или локальной сборки: BASE_PATH=/ npm run build */
-const base = process.env.BASE_PATH ?? '/er-shkoff/';
+/* base берётся из окружения: workflow GitHub Pages выставляет
+   BASE_PATH=/er-shkoff/ (подкаталог https://<логин>.github.io/er-shkoff/).
+   По умолчанию '/' — чтобы локальная сборка и свой домен работали как есть. */
+const base = process.env.BASE_PATH || '/';
 
 export default defineConfig({
   base,

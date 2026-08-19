@@ -1,11 +1,11 @@
-import Stripes from '../components/Stripes';
+import Pattern from '../components/Pattern';
 import { NOT_FOUND, ORDER_SUCCESS } from '../data/content';
 
 /* 404 (стр. 03) */
 export default function NotFoundPage({ onCatalog, onHome }) {
   return (
     <div className="center-state">
-      <Stripes variant="graphite" />
+      <Pattern />
       <div className="code-404">{NOT_FOUND.code}</div>
       <h1 className="h1-page">{NOT_FOUND.title}</h1>
       <p className="lead">{NOT_FOUND.lead}</p>

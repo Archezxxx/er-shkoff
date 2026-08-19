@@ -1,5 +1,5 @@
 import { Check, X } from 'lucide-react';
-import Stripes from './Stripes';
+import Pattern from './Pattern';
 import { ORDER_SUCCESS } from '../data/content';
 import { formatPrice } from '../data/products';
 
@@ -12,7 +12,7 @@ export default function OrderSuccessModal({ order, onClose, onCatalog, onHome })
   return (
     <div className="overlay" role="dialog" aria-modal="true" aria-label={ORDER_SUCCESS.title}>
       <div className="modal">
-        <Stripes variant="graphite" />
+        <Pattern />
 
         <button type="button" className="modal-close" onClick={onClose} aria-label="Закрыть">
           <X size={18} />

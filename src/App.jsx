@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import Toasts from './components/Toasts';
@@ -14,6 +14,7 @@ import CheckoutPage from './pages/CheckoutPage';
 import ReviewsPage from './pages/ReviewsPage';
 import SupportPage from './pages/SupportPage';
 import NotFoundPage from './pages/NotFoundPage';
+import useEdgeSwipeBack from './hooks/useEdgeSwipeBack';
 import { TOAST_TEXT } from './data/content';
 import {
   CASE_COLORS,
@@ -40,13 +41,42 @@ export function App() {
   const [order, setOrder] = useState(null);
   const [toasts, setToasts] = useState([]);
 
-  const prevPage = useRef('home');
+  /* Стек посещённых разделов — по нему работают и кнопки «назад»,
+     и свайп от левой кромки экрана. pageRef нужен, чтобы не читать page
+     внутри колбэков и не пересоздавать navigate на каждом переходе. */
+  const historyRef = useRef([]);
+  const pageRef = useRef('home');
   const timers = useRef([]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem(THEME_KEY, theme);
   }, [theme]);
+
+  /* Браузер любит восстанавливать прошлую позицию прокрутки при перезагрузке —
+     из-за этого сайт открывался где-то посередине. Отключаем. */
+  useEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+  }, []);
+
+  /* Новый раздел всегда начинается сверху.
+     Раньше здесь был scrollTo({ behavior: 'auto' }) внутри navigate — и он не
+     работал по двум причинам: 'auto' подчиняется css-свойству scroll-behavior:
+     smooth, то есть прокрутка была плавной, а не мгновенной; и выполнялась она
+     ДО того, как отрисуется новая страница, поэтому смена высоты документа
+     обрывала анимацию на середине или в самом низу. Теперь сбрасываем в
+     useLayoutEffect (после коммита новой страницы, до отрисовки) и на время
+     сброса выключаем плавность. */
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const previous = root.style.scrollBehavior;
+
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, 0);
+    root.style.scrollBehavior = previous;
+  }, [page]);
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
@@ -59,21 +89,32 @@ export function App() {
     timers.current.push(timer);
   }, []);
 
-  const navigate = useCallback(
-    (next) => {
-      setPage((current) => {
-        prevPage.current = current;
-        return next;
-      });
-      window.scrollTo({ top: 0, behavior: 'auto' });
-    },
-    []
-  );
+  const navigate = useCallback((next) => {
+    if (pageRef.current === next) return;
+
+    /* Держим последние 20 шагов — этого хватает, а расти бесконечно незачем */
+    historyRef.current = [...historyRef.current, pageRef.current].slice(-20);
+    pageRef.current = next;
+    setPage(next);
+  }, []);
 
   const goBack = useCallback(() => {
-    const back = prevPage.current;
-    navigate(back === 'reviews' || back === 'support' ? 'home' : back);
-  }, [navigate]);
+    const stack = historyRef.current;
+
+    if (!stack.length) {
+      pageRef.current = 'home';
+      setPage('home');
+      return;
+    }
+
+    const back = stack[stack.length - 1];
+    historyRef.current = stack.slice(0, -1);
+    pageRef.current = back;
+    setPage(back);
+  }, []);
+
+  /* Пункт 16: свайп от края экрана = назад. На главной возвращаться некуда */
+  useEdgeSwipeBack(goBack, page !== 'home');
 
   const openProduct = useCallback(
     (item) => {
@@ -197,7 +238,6 @@ export function App() {
             onAdd={() => addToCart(product, catalogModel)}
             onOpenProduct={openProduct}
             onNavigate={navigate}
-            stripes={color.stripes}
           />
         )}
 

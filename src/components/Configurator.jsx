@@ -1,9 +1,16 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import Stripes from './Stripes';
+import Pattern from './Pattern';
+import CaseRoulette from './CaseRoulette';
+import { CONFIGURATOR } from '../data/content';
 import { formatPrice, priceFor } from '../data/products';
 
-/* Конфигуратор с главной (стр. 02): модель сверху, цвета слева,
-   чехол по центру, плавающая карточка с ценой и характеристиками справа. */
+/* Конфигуратор с главной (стр. 02).
+
+   Пункт 9 — весь раздел должен влезать в один экран, поэтому раскладка стала
+   плотнее: модель сверху, слева чехол, справа карточка, снизу рулетка видов.
+   Пункт 8 — выбор вида чехла переехал сюда из отдельной ленты и стал рулеткой.
+   Пункт 7 — цвета больше не висят поверх подложки, а живут в карточке со
+   своими отступами, поэтому подпись цвета не упирается в границу бокса. */
 export default function Configurator({
   product,
   models,
@@ -12,7 +19,10 @@ export default function Configurator({
   colors,
   color,
   onColor,
-  onAdd
+  onAdd,
+  products,
+  onCase,
+  onOpenProduct
 }) {
   const index = models.indexOf(model);
   const price = priceFor(product, model);
@@ -48,6 +58,7 @@ export default function Configurator({
               key={item}
               type="button"
               className={`cfg-model ${item === model ? 'is-active' : ''}`.trim()}
+              aria-pressed={item === model}
               onClick={() => onModel(item)}
             >
               {item}
@@ -66,25 +77,7 @@ export default function Configurator({
       </div>
 
       <div className="cfg-stage">
-        <Stripes variant={color.stripes} />
-
-        <div className="cfg-colors">
-          <span className="label">Цвет</span>
-          <div className="cfg-swatches">
-            {colors.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`cfg-swatch ${item.id === color.id ? 'is-active' : ''}`.trim()}
-                style={{ background: item.hex }}
-                onClick={() => onColor(item)}
-                aria-label={item.name}
-                aria-pressed={item.id === color.id}
-              />
-            ))}
-          </div>
-          <span className="cfg-color-name">{color.name}</span>
-        </div>
+        <Pattern />
 
         <div className="cfg-preview">
           <img
@@ -98,15 +91,43 @@ export default function Configurator({
         </div>
 
         <div className="cfg-card">
-          <div className="cfg-card-name">{product.name}</div>
-          <div className="cfg-card-price price">{formatPrice(price)}</div>
-          <div className="cfg-card-meta">
-            {model} · {color.name}
+          <div className="cfg-card-head">
+            <div className="cfg-card-name">{product.name}</div>
+            <div className="cfg-card-price price">{formatPrice(price)}</div>
           </div>
 
-          <button type="button" className="btn btn-solid btn-block" onClick={onAdd}>
-            Добавить в корзину
-          </button>
+          <div className="cfg-colors">
+            <span className="label">{CONFIGURATOR.colorLabel}</span>
+
+            <div className="cfg-swatches">
+              {colors.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`cfg-swatch ${item.id === color.id ? 'is-active' : ''}`.trim()}
+                  style={{ '--swatch': item.hex }}
+                  onClick={() => onColor(item)}
+                  aria-label={item.name}
+                  aria-pressed={item.id === color.id}
+                />
+              ))}
+            </div>
+
+            <span className="cfg-color-name">{color.name}</span>
+          </div>
+
+          <div className="cfg-card-actions">
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={() => onOpenProduct(product)}
+            >
+              {CONFIGURATOR.details}
+            </button>
+            <button type="button" className="btn btn-solid" onClick={onAdd}>
+              {CONFIGURATOR.add}
+            </button>
+          </div>
 
           <div className="cfg-specs">
             {specs.map(([key, value]) => (
@@ -118,6 +139,13 @@ export default function Configurator({
           </div>
         </div>
       </div>
+
+      <CaseRoulette
+        items={products}
+        value={product}
+        onChange={onCase}
+        label={CONFIGURATOR.stripLabel}
+      />
     </div>
   );
 }

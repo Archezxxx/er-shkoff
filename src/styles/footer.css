@@ -1,0 +1,177 @@
+/* ------------------------------------------------------------- подвал ----
+   Пункт 13 правок заказчика: информация внизу мельче, без лишних отступов,
+   телефон и телеграм — компактные монохромные строки-кнопки.
+   Файл подключается ПОСЛЕ index.css, поэтому при равной специфичности
+   выигрывают правила отсюда. Все селекторы держим внутри .footer. */
+
+.footer {
+  border-top: 1px solid var(--line);
+}
+
+/* Мелкий текст не должен липнуть к граням экрана: вырез и скругления
+   учитываем поверх обычного отступа контейнера */
+.footer .container {
+  padding-left: max(var(--gutter), env(safe-area-inset-left));
+  padding-right: max(var(--gutter), env(safe-area-inset-right));
+}
+
+/* Было три колонки, gap 48px и padding 72px — отсюда лишняя высота.
+   Теперь бренд слева, разделы и контакты справа одним блоком. */
+.footer .footer-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px 40px;
+  padding: 26px 0 18px;
+}
+
+.footer .footer-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Логотип с подписью (292×82) в подвале мельче, пропорции сохраняем */
+.footer .logo-lockup {
+  width: 170px;
+  height: auto;
+  aspect-ratio: 292 / 82;
+}
+
+.footer .footer-note {
+  margin: 0;
+  max-width: 36ch;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--fg-3);
+  white-space: pre-line;
+}
+
+.footer .footer-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+/* Заголовки колонок убраны — разделы читаются и без подписи «Навигация» */
+.footer .footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px 18px;
+}
+
+.footer .footer-nav button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0;
+  font-size: 12.5px;
+  line-height: 1;
+  color: var(--fg-2);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: color var(--t-fast) var(--ease);
+}
+
+.footer .footer-nav button:hover {
+  color: var(--fg);
+}
+
+.footer .footer-contacts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Строка-кнопка: визуально компактная, но тач-цель не меньше 44px */
+.footer .footer-contact {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  font-size: 13px;
+  line-height: 1;
+  color: var(--fg);
+  white-space: nowrap;
+  transition:
+    color var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease),
+    background-color var(--t-fast) var(--ease);
+}
+
+.footer .footer-contact:hover {
+  border-color: var(--fg-4);
+  background: var(--surface-2);
+}
+
+/* Иконки наследуют цвет текста — никаких цветных акцентов */
+.footer .footer-contact svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: currentColor;
+}
+
+/* Нижняя строка без второго разделителя: верхней кромки подвала достаточно */
+.footer .footer-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 14px;
+  border-top: 0;
+  padding-block: 0 calc(14px + env(safe-area-inset-bottom));
+  text-align: left;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--fg-3);
+}
+
+@media (max-width: 900px) {
+  .footer .footer-inner {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 22px 0 16px;
+  }
+
+  .footer .footer-side,
+  .footer .footer-nav,
+  .footer .footer-contacts {
+    align-items: flex-start;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 560px) {
+  .footer .logo-lockup {
+    width: 148px;
+  }
+
+  .footer .footer-note {
+    max-width: none;
+  }
+
+  /* Кнопки контактов тянутся по ширине и переносятся, а не выезжают за экран */
+  .footer .footer-contacts {
+    width: 100%;
+  }
+
+  .footer .footer-contact {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  /* Строки уходят влево, чтобы не попадать под кнопку помощи справа снизу */
+  .footer .footer-bottom {
+    justify-content: flex-start;
+    padding-block: 0 calc(18px + env(safe-area-inset-bottom));
+  }
+}

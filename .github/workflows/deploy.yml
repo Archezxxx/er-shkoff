@@ -12,7 +12,8 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  # не отменяем идущий деплой: прерванная публикация может оставить Pages в незавершённом состоянии
+  cancel-in-progress: false
 
 jobs:
   build:

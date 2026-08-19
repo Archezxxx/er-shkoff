@@ -1,7 +1,7 @@
-import Stripes from '../components/Stripes';
+import Pattern from '../components/Pattern';
 import { CATALOG_MODELS, PRODUCTS, formatPrice, priceFor } from '../data/products';
 
-/* Карточка чехла (стр. 01): хлебные крошки, панель с фото и полосами,
+/* Карточка чехла (стр. 01): хлебные крошки, панель с фото и фирменным паттерном,
    описание, модели, 2×2 характеристики, список особенностей, цена и кнопка. */
 export default function ProductPage({
   product,
@@ -9,8 +9,7 @@ export default function ProductPage({
   onModel,
   onAdd,
   onOpenProduct,
-  onNavigate,
-  stripes = 'graphite'
+  onNavigate
 }) {
   const others = PRODUCTS.filter((item) => item.id !== product.id);
   const specs = Object.entries(product.specs);
@@ -31,7 +30,7 @@ export default function ProductPage({
 
       <div className="product-layout">
         <div className="product-stage">
-          <Stripes variant={stripes} />
+          <Pattern />
           <img src={product.image} alt={product.name} />
         </div>
 

@@ -116,9 +116,13 @@ export default function Header({ page, onNavigate, theme, onToggleTheme, cartCou
               type="button"
               className="icon-btn header-burger"
               onClick={() => setMenuOpen(true)}
-              aria-label="Открыть меню"
+              aria-label={cartCount > 0 ? `Открыть меню, в корзине ${cartCount}` : 'Открыть меню'}
             >
               <Menu size={18} />
+              {/* Значок корзины уехал в меню, поэтому точка на бургере — это
+                  единственный намёк, что в корзине что-то лежит. Ширины она не
+                  добавляет, так что логотип остаётся ровно по центру. */}
+              {cartCount > 0 && <span className="burger-dot" aria-hidden="true" />}
             </button>
           </div>
         </div>
@@ -150,17 +154,27 @@ export default function Header({ page, onNavigate, theme, onToggleTheme, cartCou
               </button>
             ))}
 
-            {/* Корзина — в том же меню под тремя полосками */}
+            {/* Корзина — в том же меню под тремя полосками (пункт 15).
+                Без иконки: список чисто текстовый, значок рядом со словом
+                «Корзина» был единственным на весь экран и выбивался. */}
             <button
               type="button"
               className="mobile-menu-link mobile-menu-cart"
               onClick={() => go('cart')}
             >
-              <span className="mobile-menu-cart-label">
-                <ShoppingBag size={19} strokeWidth={1.5} />
-                Корзина
-              </span>
+              Корзина
               {cartCount > 0 && <span className="mobile-menu-count">{cartCount}</span>}
+            </button>
+
+            {/* Тема переехала сюда из шапки: справа остался один бургер, поэтому
+                при прокрутке логотип встаёт ровно по центру. Меню не закрываем —
+                смена темы видна сразу по самому меню. */}
+            <button
+              type="button"
+              className="mobile-menu-link mobile-menu-theme"
+              onClick={onToggleTheme}
+            >
+              {theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'}
             </button>
           </nav>
 

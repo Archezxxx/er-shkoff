@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 /* Рулетка выбора вида чехла (пункт 8: «крутишь, и посередине выбранный вариант»).
    Заменила ленту из шести ячеек — та занимала отдельный экран.
@@ -16,6 +15,13 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
      будит обработчик скролла, и они гоняют друг друга по кругу. Поэтому на
      время программной прокрутки поднимаем флаг programmatic. */
 
+/* Пока рулетку не тронули, она сама показывает варианты — по одному раз в пять
+   секунд. Это витрина, а не выбор за пользователя: первое же касание, колесо
+   или стрелка на клавиатуре выключают автосмену насовсем. Иначе рулетка
+   меняла бы уже выбранный чехол (а с ним цену и превью) у человека, который
+   просто задумался — здесь ведь собирают конкретный заказ. */
+const INTERVAL = 5000;
+
 /* Крайние ячейки доезжают до центра за счёт padding-inline у дорожки (в CSS),
    поэтому спейсеры не нужны и вся геометрия остаётся честной. */
 export default function CaseRoulette({ items, value, onChange, label }) {
@@ -26,11 +32,17 @@ export default function CaseRoulette({ items, value, onChange, label }) {
   const unlockRef = useRef(0);
   const mounted = useRef(false);
 
+  /* Автосмена выключена навсегда после первого касания */
+  const [engaged, setEngaged] = useState(false);
+  const [inView, setInView] = useState(false);
+
   /* value в ref — чтобы обработчик скролла не пересоздавался на каждый рендер */
   const valueRef = useRef(value);
   valueRef.current = value;
 
   const index = items.findIndex((item) => item.id === value?.id);
+  const indexRef = useRef(index);
+  indexRef.current = index;
 
   /* Какая ячейка сейчас ближе всего к центру дорожки */
   const nearestIndex = useCallback(() => {
@@ -96,7 +108,7 @@ export default function CaseRoulette({ items, value, onChange, label }) {
     };
   }, [items, onChange, nearestIndex]);
 
-  /* value сменился извне (клик по ячейке, стрелки, клавиатура) — доезжаем */
+  /* value сменился извне (клик по ячейке, автосмена, клавиатура) — доезжаем */
   useEffect(() => {
     if (index < 0) return;
 
@@ -110,7 +122,47 @@ export default function CaseRoulette({ items, value, onChange, label }) {
     mounted.current = true;
   }, [index, nearestIndex, scrollToIndex]);
 
+  /* За пределами экрана рулетка стоит: иначе, докрутив до конфигуратора,
+     попадёшь на случайный чехол вместо того, с которого раздел начинался. */
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track || typeof IntersectionObserver === 'undefined') {
+      setInView(true);
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), {
+      threshold: 0.4
+    });
+
+    observer.observe(track);
+    return () => observer.disconnect();
+  }, []);
+
+  /* Таймер намеренно не зависит от items/onChange/index: иначе любой рендер
+     родителя пересоздавал бы интервал и отсчёт пяти секунд начинался бы заново —
+     автосмена в такой связке может не сработать ни разу. Всё изменчивое читаем
+     из ref в момент тика, поэтому такт ровный. */
+  const liveRef = useRef({ items, onChange });
+  liveRef.current = { items, onChange };
+
+  useEffect(() => {
+    if (engaged || !inView) return undefined;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+
+    const timer = setInterval(() => {
+      const { items: list, onChange: change } = liveRef.current;
+      const at = indexRef.current;
+      if (list.length < 2 || at < 0) return;
+      change(list[(at + 1) % list.length]);
+    }, INTERVAL);
+
+    return () => clearInterval(timer);
+  }, [engaged, inView]);
+
   useEffect(() => () => clearTimeout(unlockRef.current), []);
+
+  const stop = useCallback(() => setEngaged(true), []);
 
   const step = (delta) => {
     if (index < 0) return;
@@ -123,15 +175,18 @@ export default function CaseRoulette({ items, value, onChange, label }) {
 
     if (moves[event.key]) {
       event.preventDefault();
+      stop();
       step(moves[event.key]);
       return;
     }
 
     if (event.key === 'Home') {
       event.preventDefault();
+      stop();
       onChange(items[0]);
     } else if (event.key === 'End') {
       event.preventDefault();
+      stop();
       onChange(items[items.length - 1]);
     }
   };
@@ -140,25 +195,6 @@ export default function CaseRoulette({ items, value, onChange, label }) {
     <div className="roulette">
       <div className="roulette-head">
         <span className="label">{label}</span>
-
-        <div className="roulette-arrows">
-          <button
-            type="button"
-            className="arrow-btn"
-            onClick={() => step(-1)}
-            aria-label="Предыдущий вид"
-          >
-            <ChevronLeft size={15} />
-          </button>
-          <button
-            type="button"
-            className="arrow-btn"
-            onClick={() => step(1)}
-            aria-label="Следующий вид"
-          >
-            <ChevronRight size={15} />
-          </button>
-        </div>
       </div>
 
       <div className="roulette-viewport">
@@ -169,6 +205,8 @@ export default function CaseRoulette({ items, value, onChange, label }) {
           aria-label={label}
           tabIndex={0}
           onKeyDown={onKeyDown}
+          onPointerDown={stop}
+          onWheel={stop}
         >
           {items.map((item, i) => (
             <button
@@ -180,7 +218,10 @@ export default function CaseRoulette({ items, value, onChange, label }) {
               ref={(node) => {
                 cellsRef.current[i] = node;
               }}
-              onClick={() => onChange(item)}
+              onClick={() => {
+                stop();
+                onChange(item);
+              }}
             >
               <img src={item.image} alt="" loading="lazy" />
               <span className="roulette-cell-title">{item.word1}</span>

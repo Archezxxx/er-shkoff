@@ -628,6 +628,17 @@ img {
   display: none;
 }
 
+/* .icon-btn стоит position: relative, поэтому точка позиционируется по кнопке */
+.burger-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--inv-bg);
+}
+
 /* Пункт 14: листаем вниз — логотип уезжает в центр шапки, вверх — возвращается.
    Логотип вынут из потока, поэтому вместо него ничего не «прыгает»; nav и
    иконки прижаты вправо. Анимируем left вместе с transform: значения в px и %
@@ -687,6 +698,32 @@ img {
   font-size: 1.4rem;
   font-weight: 400;
   text-transform: uppercase;
+}
+
+/* Корзина в меню (пункт 15): слово слева, количество справа. Значка рядом со
+   словом больше нет — список чисто текстовый. display: flex обязан стоять после
+   .mobile-menu-link: специфичность у них одинаковая, решает порядок в файле. */
+.mobile-menu-cart {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.mobile-menu-count {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--inv-bg);
+  color: var(--inv-fg);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .mobile-menu-tagline {
@@ -1012,17 +1049,12 @@ img {
   margin-top: 18px;
 }
 
+/* В голове рулетки осталась одна подпись: стрелки убраны, варианты меняются
+   сами раз в пять секунд, пока рулетку не тронули (см. CaseRoulette.jsx) */
 .roulette-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
   margin-bottom: 10px;
-}
-
-.roulette-arrows {
-  display: flex;
-  gap: 8px;
 }
 
 /* Края растворяются, чтобы центр читался как выбранный */
@@ -2503,11 +2535,6 @@ img {
   :root {
     --header-h: 64px;
     --gutter: 26px;
-    /* Ширина блока кнопок справа: тема + корзина + бургер, по 44px на тач
-       (см. @media (hover: none)) и 8px зазора между ними. Нужна ниже, чтобы
-       уехавший в центр логотип не наехал на кнопки (пункт 14). Появится
-       четвёртая кнопка — правится здесь. */
-    --header-actions-w: calc(44px * 3 + 8px * 2);
   }
 
   .header-inner {
@@ -2523,15 +2550,13 @@ img {
     gap: 8px;
   }
 
-  /* Пункт 14 на телефоне: центр — по свободному месту, а не по экрану.
-     На 390px логотип (112px) при left: 50% занимает 139…251px, а кнопки —
-     216…364px: пересечение 35px, и логотип красится поверх кнопок и
-     перехватывает нажатия. Сдвиг на половину блока кнопок ставит логотип ровно
-     посередине отрезка от левого отступа до кнопок: центр свободной области
-     равен (W - A) / 2 = 50% - A / 2 при любой ширине экрана, поэтому наезда
-     больше не будет ни на одном телефоне. */
-  .header.is-logo-centered .header-logo {
-    left: calc(50% - var(--header-actions-w) / 2);
+  /* Пункт 14: на телефоне справа остаётся только бургер, тема и корзина живут
+     в меню под ним. Три кнопки по 44px занимали 148px и логотип при left: 50%
+     на них наезжал — приходилось смещать его влево от настоящего центра.
+     С одним бургером логотип встаёт ровно посередине экрана: на 390px он
+     занимает 139…251px, бургер 320…364px, зазор 69px. */
+  .header-actions .icon-btn:not(.header-burger) {
+    display: none;
   }
 
   .mobile-menu {
@@ -2915,13 +2940,6 @@ img {
 @media (max-width: 400px) {
   :root {
     --gutter: 20px;
-  }
-
-  /* На узких экранах свободного места под уехавший в центр логотип остаётся
-     немного: при 320px это 320 - 2 × 20 - 148 = 132px. Логотип поменьше даёт
-     запас и на совсем узких вроде раскладного 280px (пункт 14). */
-  .header-inner .logo {
-    width: 96px;
   }
 
   /* Длинные подписи вроде «Подтвердить заказ» должны влезать в одну строку */

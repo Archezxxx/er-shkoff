@@ -662,7 +662,9 @@ img {
   transform: translate(-50%, -50%);
 }
 
-/* Мобильное меню-оверлей (стр. 35) */
+/* Мобильное меню-оверлей (стр. 35). Отступы по краям — как у контейнера, с
+   учётом безопасной зоны: в ландшафте на телефоне с вырезом пункты меню иначе
+   уезжают под скругление (пункты 2 и 6). */
 .mobile-menu {
   position: fixed;
   inset: 0;
@@ -670,7 +672,9 @@ img {
   background: var(--bg);
   display: flex;
   flex-direction: column;
-  padding: 0 var(--gutter) 40px;
+  padding-block: 0 40px;
+  padding-inline: max(var(--gutter), env(safe-area-inset-left))
+    max(var(--gutter), env(safe-area-inset-right));
   animation: fade-in 0.25s var(--ease);
 }
 
@@ -2261,10 +2265,12 @@ img {
 
 /* ---------------------------------- плавающая кнопка поддержки ---- */
 
+/* Отбивка по тому же токену, что и весь текст, плюс безопасная зона: жёсткие
+   26px ставили кнопку ближе к краю, чем контент, а снизу — на полосу жеста */
 .support-fab {
   position: fixed;
-  right: 26px;
-  bottom: 26px;
+  right: max(var(--gutter), env(safe-area-inset-right));
+  bottom: calc(26px + env(safe-area-inset-bottom));
   z-index: 70;
   display: inline-flex;
   align-items: center;
@@ -2301,10 +2307,12 @@ img {
 
 /* ------------------------------------------------------ уведомления ---- */
 
+/* Отбивка по токену, а не жёсткими 26px: иначе уведомление живёт по своим
+   правилам и на телефоне стоит ближе к краю, чем весь остальной текст */
 .toasts {
   position: fixed;
-  right: 26px;
-  bottom: 96px;
+  right: max(var(--gutter), env(safe-area-inset-right));
+  bottom: calc(96px + env(safe-area-inset-bottom));
   z-index: 80;
   display: flex;
   flex-direction: column;
@@ -2316,7 +2324,10 @@ img {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-width: 250px;
+  /* Ширина, а не min-width: при конфликте min-width побеждает max-width, и на
+     узком экране уведомление вылезло бы за край вместо того, чтобы сжаться */
+  width: min(250px, calc(100vw - max(var(--gutter), env(safe-area-inset-left))
+    - max(var(--gutter), env(safe-area-inset-right))));
   padding: 14px 18px;
   background: var(--bg);
   border: 1px solid var(--line);
@@ -2534,7 +2545,7 @@ img {
      подходить к граням экрана. */
   :root {
     --header-h: 64px;
-    --gutter: 26px;
+    --gutter: 30px;
   }
 
   .header-inner {
@@ -2939,7 +2950,13 @@ img {
 /* Совсем узкие экраны (iPhone SE и подобные) */
 @media (max-width: 400px) {
   :root {
-    --gutter: 20px;
+    /* Пункты 2 и 6. Здесь стояли 20px — уже, чем и базовые 24px, и мобильные
+       30px выше. В это правило попадают почти все телефоны (390, 393, 375, 360,
+       320), поэтому на деле работал самый узкий отступ из трёх и текст липнул к
+       краю: заметнее всего на крупном заголовке героя и на мелких строках
+       подвала. Значение обязано оставаться близким к мобильному выше — узкий
+       экран не повод придвигать надписи к грани. */
+    --gutter: 28px;
   }
 
   /* Длинные подписи вроде «Подтвердить заказ» должны влезать в одну строку */

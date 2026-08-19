@@ -77,7 +77,9 @@ export default function Configurator({
       </div>
 
       <div className="cfg-stage">
-        <Pattern />
+        {/* Паттерн за чехлом красится по выбранному виду: матовый — фирменный
+            монохром, остальные — свой оттенок. Цвета лежат в CSS. */}
+        <Pattern tint={product.id} />
 
         <div className="cfg-preview">
           <img

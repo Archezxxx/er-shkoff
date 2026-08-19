@@ -4,10 +4,19 @@
 
    Рисуется CSS-маской по файлу assets/brand/pattern.svg — прозрачность штрихов
    живёт в самом файле, а цвет берётся из темы (--pattern-ink).
-   Внешний слой гасит паттерн к краям, чтобы он не спорил с текстом. */
-export default function Pattern({ fade = 'edges', className = '' }) {
+   Внешний слой гасит паттерн к краям, чтобы он не спорил с текстом.
+
+   tint — идентификатор вида чехла. Сам цвет здесь не считаем и в разметку не
+   подмешиваем: отдаём id в data-атрибут, а оттенок подбирает CSS рядом с
+   остальными токенами темы (см. блок «оттенок паттерна по виду чехла»).
+   Так тёмная и светлая темы остаются в одном месте, а не разъезжаются по JS. */
+export default function Pattern({ fade = 'edges', tint, className = '' }) {
   return (
-    <div className={`pattern pattern-fade-${fade} ${className}`.trim()} aria-hidden="true">
+    <div
+      className={`pattern pattern-fade-${fade} ${className}`.trim()}
+      data-tint={tint || undefined}
+      aria-hidden="true"
+    >
       <i className="pattern-ink" />
     </div>
   );

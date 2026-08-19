@@ -83,7 +83,9 @@ export default function HomePage({
       </section>
 
       <section className="section section-screen" ref={cfgRef}>
-        <Pattern />
+        {/* Подложка всего раздела «Собери свой чехол» тоже берёт оттенок
+            выбранного вида — иначе она спорила бы с паттерном внутри бокса */}
+        <Pattern tint={activeCase?.id} />
 
         <div className="container">
           <SectionHead

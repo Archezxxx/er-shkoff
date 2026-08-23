@@ -1,0 +1,20 @@
+/* Держится ли ноль, если прокрутить корзину вручную. Порт 9270. */
+import { launch, newPage } from './cdp.mjs';
+const { port } = await launch(9270);
+const p = await newPage(port);
+await p.viewport(1440, 900, false, 1);
+await p.goto('http://127.0.0.1:4173/');
+await p.wait(700);
+await p.eval(`document.querySelector('.header-cart').click(); return 1;`);
+await p.wait(1500);
+console.log('после перехода   ', await p.eval(`return Math.round(window.scrollY) + ' | фокус: ' + (document.activeElement.className || document.activeElement.tagName)`));
+await p.eval(`document.documentElement.style.scrollBehavior='auto'; window.scrollTo(0,0); return 1;`);
+await p.wait(50);
+console.log('сразу после нуля ', await p.eval(`return Math.round(window.scrollY)`));
+await p.wait(900);
+console.log('через 0.9с       ', await p.eval(`return Math.round(window.scrollY)`));
+await p.eval(`document.activeElement.blur(); document.documentElement.style.scrollBehavior='auto'; window.scrollTo(0,0); return 1;`);
+await p.wait(700);
+console.log('после blur+ноль  ', await p.eval(`return Math.round(window.scrollY)`));
+await p.close();
+process.exit(0);

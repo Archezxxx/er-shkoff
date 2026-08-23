@@ -1,0 +1,12 @@
+import { launch, newPage } from './cdp.mjs';
+const { port } = await launch();
+const p = await newPage(port);
+await p.viewport(390, 844, true);
+await p.goto('http://127.0.0.1:4173/');
+await p.shot('C:/tmp/test-mobile.png');
+console.log('заголовок:', await p.eval('return document.title'));
+console.log('высоты .section-screen:', await p.eval("return [...document.querySelectorAll('.section-screen')].map(s=>Math.round(s.getBoundingClientRect().height))"));
+console.log('innerHeight:', await p.eval('return window.innerHeight'));
+console.log('scrollHeight:', await p.eval('return document.documentElement.scrollHeight'));
+await p.close();
+process.exit(0);

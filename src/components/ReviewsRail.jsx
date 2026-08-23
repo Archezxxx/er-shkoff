@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import ReviewCard from './ReviewCard';
 import { REVIEWS, REVIEWS_SECTION } from '../data/content';
 
-/* Отзывы на главной (пункт 17).
-
-   На телефоне — лента, которая листается сама: свежие отзывы идут первыми,
+/* Отзывы на главной: лента, которая листается сама. Свежие отзывы идут первыми,
    снизу точки и кнопка «Посмотреть все отзывы» с фильтрами по оценкам.
-   На большом экране автопрокрутка ни к чему — там просто три карточки в ряд
-   (лишние прячет CSS, чтобы раздел укладывался в один экран, пункт 3).
+
+   Пункт 11 — карусель теперь и на пк. Раньше на большом экране это была
+   неподвижная сетка из трёх карточек, а три остальных прятал CSS: до половины
+   свежих отзывов с компьютера было просто не добраться. Разметка и логика были
+   одни и те же, отличалось только оформление, поэтому карусель включилась на всех
+   ширинах — на пк в кадре три карточки, на телефоне одна, листается и то и
+   другое одинаково.
 
    Автопрокрутка сделана нативным scroll-snap, как и рулетка чехлов: на телефоне
    так бесплатно достаётся правильная инерция. Она молчит, когда пользователь
@@ -16,7 +20,6 @@ import { REVIEWS, REVIEWS_SECTION } from '../data/content';
 
 const INTERVAL = 5500;
 const HOLD = 7000; /* пауза после того, как ленту крутнули рукой */
-const MOBILE = '(max-width: 900px)';
 
 /* Свежие первыми. Строки 'YYYY-MM-DD' сравниваются лексикографически. */
 const fresh = [...REVIEWS].sort((a, b) => b.date.localeCompare(a.date));
@@ -36,20 +39,38 @@ export default function ReviewsRail({ onAll }) {
   const pausedRef = useRef(false);
 
   const [active, setActive] = useState(0);
-  const [mobile, setMobile] = useState(false);
   const [inView, setInView] = useState(false);
   const [paused, setPaused] = useState(false);
+
+  /* Отдельно от active (это карточка по центру, её подсвечивает CSS) держим
+     положение ленты: сколько у неё вообще есть разных остановок и на которой
+     она сейчас. На пк в кадре три карточки из шести, значит остановок четыре, а
+     не шесть — раньше точек было по числу отзывов, и последние три светились
+     разом, потому что лента уже стояла у правого края и дальше не двигалась
+     (пункт 11). */
+  const [slide, setSlide] = useState(0);
+  const [slides, setSlides] = useState(RAIL.length);
 
   activeRef.current = active;
   pausedRef.current = paused;
 
-  useEffect(() => {
-    const query = window.matchMedia(MOBILE);
-    const sync = (event) => setMobile(event.matches);
+  const slideRef = useRef(0);
+  slideRef.current = slide;
 
-    setMobile(query.matches);
-    query.addEventListener('change', sync);
-    return () => query.removeEventListener('change', sync);
+  /* Шаг ленты — расстояние между началами карточек, вместе с зазором. Сколько
+     карточек в кадре и сколько остановок, считаем по нему: так одна и та же
+     логика работает и на телефоне (одна карточка), и на пк (три). */
+  const metrics = useCallback(() => {
+    const rail = railRef.current;
+    const first = cardsRef.current[0];
+    if (!rail || !first) return null;
+
+    const second = cardsRef.current[1];
+    const step = second ? second.offsetLeft - first.offsetLeft : first.offsetWidth;
+    if (!step) return null;
+
+    const visible = Math.max(1, Math.round(rail.clientWidth / step));
+    return { step, visible, stops: Math.max(1, RAIL.length - visible + 1) };
   }, []);
 
   /* За пределами экрана лента стоит: иначе, вернувшись к разделу, попадёшь на
@@ -70,6 +91,28 @@ export default function ReviewsRail({ onAll }) {
     return () => observer.disconnect();
   }, []);
 
+  /* Число остановок зависит от ширины: поворот экрана и смена размера окна его
+     меняют, поэтому меряем не только на первом кадре. */
+  useEffect(() => {
+    const rail = railRef.current;
+    if (!rail) return undefined;
+
+    const sync = () => {
+      const m = metrics();
+      if (m) setSlides(m.stops);
+    };
+
+    sync();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', sync);
+      return () => window.removeEventListener('resize', sync);
+    }
+
+    const observer = new ResizeObserver(sync);
+    observer.observe(rail);
+    return () => observer.disconnect();
+  }, [metrics]);
+
   /* Ячейку двигаем по фактической геометрии, а не по offsetLeft: так расчёт не
      зависит от того, кто в вёрстке оказался offsetParent'ом. */
   const scrollToIndex = useCallback((i, smooth = true) => {
@@ -82,6 +125,10 @@ export default function ReviewsRail({ onAll }) {
 
     programmatic.current = true;
     setActive(i);
+    setSlide((prev) => {
+      const m = metrics();
+      return m ? Math.min(i, m.stops - 1) : prev;
+    });
     rail.scrollTo({ left, behavior: smooth ? 'smooth' : 'auto' });
 
     clearTimeout(unlockRef.current);
@@ -91,7 +138,7 @@ export default function ReviewsRail({ onAll }) {
       },
       smooth ? 520 : 80
     );
-  }, []);
+  }, [metrics]);
 
   /* Рука на ленте — автопрокрутка ждёт, а не выдёргивает карточку из-под пальца */
   const hold = useCallback(() => {
@@ -126,6 +173,12 @@ export default function ReviewsRail({ onAll }) {
       });
 
       if (best !== activeRef.current) setActive(best);
+
+      const m = metrics();
+      if (m) {
+        const stop = Math.max(0, Math.min(m.stops - 1, Math.round(rail.scrollLeft / m.step)));
+        if (stop !== slideRef.current) setSlide(stop);
+      }
     };
 
     const onScroll = () => {
@@ -137,18 +190,41 @@ export default function ReviewsRail({ onAll }) {
       rail.removeEventListener('scroll', onScroll);
       if (frameRef.current) cancelAnimationFrame(frameRef.current);
     };
-  }, [hold]);
+  }, [hold, metrics]);
+
+  /* Шаг вперёд считаем по фактической прокрутке, а не по остатку от деления: на
+     пк в кадре три карточки, и до индексов последних двух центр ленты никогда не
+     доходит — автопрокрутка на таком остатке встала бы у правого края. Дошли до
+     конца — возвращаемся к самому свежему отзыву. */
+  const advance = useCallback(() => {
+    const rail = railRef.current;
+    if (!rail) return;
+
+    const atEnd = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 8;
+    const m = metrics();
+    const last = (m ? m.stops : RAIL.length) - 1;
+    scrollToIndex(atEnd ? 0 : Math.min(slideRef.current + 1, last));
+  }, [metrics, scrollToIndex]);
+
+  /* Стрелки на пк (пункт 11): по кругу, как у моделей в конфигураторе — с
+     последней остановки «вперёд» возвращает к самому свежему отзыву. */
+  const step = useCallback(
+    (delta) => {
+      const m = metrics();
+      const stops = m ? m.stops : RAIL.length;
+      hold();
+      scrollToIndex((slideRef.current + delta + stops) % stops);
+    },
+    [hold, metrics, scrollToIndex]
+  );
 
   useEffect(() => {
-    if (!mobile || !inView || paused) return undefined;
+    if (!inView || paused) return undefined;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
 
-    const timer = setInterval(() => {
-      scrollToIndex((activeRef.current + 1) % RAIL.length);
-    }, INTERVAL);
-
+    const timer = setInterval(advance, INTERVAL);
     return () => clearInterval(timer);
-  }, [mobile, inView, paused, scrollToIndex]);
+  }, [inView, paused, advance]);
 
   useEffect(
     () => () => {
@@ -164,6 +240,8 @@ export default function ReviewsRail({ onAll }) {
         className="reviews-rail"
         ref={railRef}
         onPointerDown={hold}
+        onPointerEnter={hold}
+        onWheel={hold}
         onFocus={hold}
         aria-label={REVIEWS_SECTION.eyebrow}
       >
@@ -180,21 +258,41 @@ export default function ReviewsRail({ onAll }) {
       </div>
 
       <div className="reviews-foot">
-        <div className="reviews-dots" role="tablist" aria-label="Отзывы">
-          {RAIL.map((review, i) => (
-            <button
-              key={review.id}
-              type="button"
-              role="tab"
-              aria-selected={i === active}
-              aria-label={`Отзыв ${i + 1} из ${RAIL.length}`}
-              className={`reviews-dot ${i === active ? 'is-active' : ''}`.trim()}
-              onClick={() => {
-                hold();
-                scrollToIndex(i);
-              }}
-            />
-          ))}
+        <div className="reviews-nav">
+          <button
+            type="button"
+            className="arrow-btn"
+            onClick={() => step(-1)}
+            aria-label="Предыдущие отзывы"
+          >
+            <ChevronLeft size={16} />
+          </button>
+
+          <div className="reviews-dots" role="tablist" aria-label="Отзывы">
+            {RAIL.slice(0, slides).map((review, i) => (
+              <button
+                key={review.id}
+                type="button"
+                role="tab"
+                aria-selected={i === slide}
+                aria-label={`Отзывы ${i + 1} из ${slides}`}
+                className={`reviews-dot ${i === slide ? 'is-active' : ''}`.trim()}
+                onClick={() => {
+                  hold();
+                  scrollToIndex(i);
+                }}
+              />
+            ))}
+          </div>
+
+          <button
+            type="button"
+            className="arrow-btn"
+            onClick={() => step(1)}
+            aria-label="Следующие отзывы"
+          >
+            <ChevronRight size={16} />
+          </button>
         </div>
 
         <button type="button" className="btn btn-outline reviews-all" onClick={onAll}>

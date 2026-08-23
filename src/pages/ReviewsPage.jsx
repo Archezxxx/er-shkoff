@@ -1,11 +1,15 @@
 import { useMemo, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import ReviewCard, { Stars } from '../components/ReviewCard';
-import { REVIEWS, REVIEWS_PAGE, REVIEW_CTA } from '../data/content';
+import { REVIEWS, REVIEWS_PAGE } from '../data/content';
 
-/* Все отзывы (пункт 17): фильтры «сначала свежие / хорошие оценки / плохие
-   оценки» и форма отзыва под списком. Кнопка сюда живёт под лентой на главной —
-   отдельный блок-призыв с главной убран (пункт 10). */
+/* Все отзывы: фильтры «сначала свежие / хорошие оценки / плохие оценки» и
+   список. Кнопка сюда живёт под лентой на главной.
+
+   Пункт 21: подпись раздела стоит рядом с заголовком «Отзывы», а не отдельной
+   строкой в сводке ниже — раньше она висела в блоке со средней оценкой и
+   читалась как часть статистики.
+   Пункт 22: блок «напишите отзыв» с формой и кнопкой убран целиком. */
 
 const sortFresh = (list) => [...list].sort((a, b) => b.date.localeCompare(a.date));
 
@@ -15,9 +19,8 @@ const FILTERS = {
   bad: (list) => sortFresh(list.filter((review) => review.rating <= 3))
 };
 
-export default function ReviewsPage({ onBack, onToast }) {
+export default function ReviewsPage({ onBack }) {
   const [filter, setFilter] = useState('fresh');
-  const [text, setText] = useState('');
 
   const list = useMemo(() => (FILTERS[filter] ?? FILTERS.fresh)(REVIEWS), [filter]);
 
@@ -28,15 +31,6 @@ export default function ReviewsPage({ onBack, onToast }) {
     return Math.round((sum / REVIEWS.length) * 10) / 10;
   }, []);
 
-  const submit = () => {
-    if (text.trim().length < 4) {
-      onToast('Напишите пару слов об отзыве', 'error');
-      return;
-    }
-    setText('');
-    onToast('Спасибо за отзыв');
-  };
-
   return (
     <div className="container stack-page">
       <button type="button" className="back-pill" onClick={onBack}>
@@ -44,7 +38,11 @@ export default function ReviewsPage({ onBack, onToast }) {
         {REVIEWS_PAGE.back}
       </button>
 
-      <h1 className="h1-page">{REVIEWS_PAGE.title}</h1>
+      {/* Пункт 21: заголовок и подпись — одной строкой, подпись правее */}
+      <div className="page-head-inline">
+        <h1 className="h1-page">{REVIEWS_PAGE.title}</h1>
+        <p className="page-head-lead">{REVIEWS_PAGE.lead}</p>
+      </div>
       <hr className="rule" />
 
       <div className="reviews-summary">
@@ -59,8 +57,6 @@ export default function ReviewsPage({ onBack, onToast }) {
             {REVIEWS_PAGE.countLabel}: {REVIEWS.length}
           </span>
         </div>
-
-        <p className="reviews-summary-lead">{REVIEWS_PAGE.lead}</p>
       </div>
 
       <div className="reviews-filters pill-row" role="tablist" aria-label="Фильтр отзывов">
@@ -87,23 +83,6 @@ export default function ReviewsPage({ onBack, onToast }) {
       ) : (
         <p className="reviews-empty">{REVIEWS_PAGE.empty}</p>
       )}
-
-      <h2 className="h2-section reviews-write-title">{REVIEW_CTA.title}</h2>
-
-      <div className="panel">
-        <textarea
-          className="panel-textarea"
-          placeholder={REVIEW_CTA.placeholder}
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-        />
-      </div>
-
-      <div className="review-submit">
-        <button type="button" className="btn btn-solid" onClick={submit}>
-          {REVIEW_CTA.submit}
-        </button>
-      </div>
     </div>
   );
 }

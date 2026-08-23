@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8">
+<style>
+  body{margin:0;background:#fff;font:12px system-ui}
+  .box{width:1400px;height:820px;background:#fff;position:relative;overflow:hidden}
+  .ink{position:absolute;inset:0;background:#181818;
+    -webkit-mask-image:url(../src/assets/brand/pattern.svg);mask-image:url(../src/assets/brand/pattern.svg);
+    -webkit-mask-size:866px 564px;mask-size:866px 564px;
+    -webkit-mask-repeat:repeat;mask-repeat:repeat;opacity:.16}
+  .seams{position:absolute;inset:0;
+    background:
+      repeating-linear-gradient(to right,rgba(255,0,0,.55) 0 1px,transparent 1px 866px),
+      repeating-linear-gradient(to bottom,rgba(255,0,0,.55) 0 1px,transparent 1px 564px)}
+</style>
+<div class="box"><div class="ink"></div><div class="seams"></div></div>

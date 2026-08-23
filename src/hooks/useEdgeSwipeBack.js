@@ -1,9 +1,18 @@
 import { useEffect, useRef } from 'react';
 
-/* Свайп от левой кромки экрана = «назад» (как в iOS).
+/* Свайп вправо = «назад» на один раздел.
+
+   Пункт 4: жест был, но начинался строго от кромки — 28px от левого края. На
+   телефоне в эту полосу почти не попасть: там же системный жест «назад»
+   браузера, а палец обычно ложится ближе к середине. Поэтому жест не работал
+   ни разу. Теперь тянуть можно из левой половины экрана, а от случайных
+   срабатываний защищает не узкая кромка, а сам характер движения: провести
+   нужно заметно дальше (треть ширины экрана, но не меньше 90px) и явно
+   горизонтальнее, чем вертикально. Плюс жест молчит там, где горизонтальное
+   движение уже занято — внутри рулетки, лент и полей ввода.
 
    Тонкости, из-за которых жест обычно и ломается:
-   — начинать нужно строго у кромки, иначе он крадёт обычные горизонтальные свайпы;
+   — тянуть должно быть можно из зоны, куда реально попадает палец;
    — если палец лёг на что-то, что само скроллится по X (рулетка чехлов, лента
      отзывов), жест обязан промолчать — иначе листание карусели уводит со страницы;
    — движение должно быть заметно горизонтальнее вертикального, иначе жест
@@ -14,10 +23,22 @@ import { useEffect, useRef } from 'react';
    остаётся плавной. Прогресс жеста уезжает в CSS-переменную --swipe-back,
    чтобы подсказка у кромки жила стилями, а не ре-рендерами. */
 
-const EDGE = 28; /* ширина зоны у кромки, px */
-const DISTANCE = 72; /* сколько протащить, чтобы сработало, px */
-const SLOPE = 1.2; /* во сколько раз горизонталь должна опережать вертикаль */
-const TIMEOUT = 800; /* дольше — уже не свайп, а задумчивое перетаскивание, мс */
+/* Доля ширины экрана, из которой можно начинать. Половина — чтобы жест не
+   мешал листать что-либо в правой части страницы. */
+const START_ZONE = 0.5;
+/* Сколько протащить, чтобы сработало: треть экрана, но в разумных границах.
+   На 390px это 130px — заметное движение, случайно столько не проводят. */
+const MIN_DISTANCE = 90;
+const MAX_DISTANCE = 190;
+const SLOPE = 1.6; /* во сколько раз горизонталь должна опережать вертикаль */
+/* Пока палец не прошёл столько, направление жеста считать рано: на первых
+   пикселях dx и dy — это дрожание руки, и любое сравнение их отсеет верный
+   жест. */
+const DEADZONE = 12;
+const TIMEOUT = 1000; /* дольше — уже не свайп, а задумчивое перетаскивание, мс */
+
+/* Поля ввода не трогаем: там горизонтальное движение — это выделение текста */
+const TYPING = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 
 /* Ищем среди родителей что-нибудь, что само прокручивается по горизонтали */
 const insideScrollerX = (node) => {
@@ -50,6 +71,7 @@ export default function useEdgeSwipeBack(onBack, enabled = true) {
     let startX = 0;
     let startY = 0;
     let startedAt = 0;
+    let distance = MIN_DISTANCE;
 
     const reset = () => {
       active = false;
@@ -60,13 +82,18 @@ export default function useEdgeSwipeBack(onBack, enabled = true) {
       if (event.touches.length !== 1) return reset();
 
       const touch = event.touches[0];
-      if (touch.clientX > EDGE) return undefined;
+      if (touch.clientX > window.innerWidth * START_ZONE) return undefined;
+      if (TYPING.has(event.target?.tagName)) return undefined;
       if (insideScrollerX(event.target)) return undefined;
 
       active = true;
       startX = touch.clientX;
       startY = touch.clientY;
       startedAt = event.timeStamp;
+      distance = Math.min(
+        MAX_DISTANCE,
+        Math.max(MIN_DISTANCE, Math.round(window.innerWidth / 3))
+      );
       return undefined;
     };
 
@@ -82,13 +109,22 @@ export default function useEdgeSwipeBack(onBack, enabled = true) {
       const dx = touch.clientX - startX;
       const dy = Math.abs(touch.clientY - startY);
 
-      /* Потянули влево или ушли вертикально — жест отменяется */
-      if (dx < 0 || dy > Math.abs(dx) * SLOPE) {
+      /* Пока не вышли из мёртвой зоны, о направлении не судим */
+      if (Math.max(Math.abs(dx), dy) < DEADZONE) return;
+
+      /* Потянули влево или ушли вертикально — жест отменяется.
+
+         Сравнение именно такое: горизонталь должна опережать вертикаль в SLOPE
+         раз. Обратное условие (dy > dx * SLOPE) пропускало жест, у которого
+         вертикаль в полтора раза больше горизонтали — то есть обычную прокрутку
+         вниз с уводом руки вправо, и человека кидало на раздел назад посреди
+         чтения страницы (пункт 4). */
+      if (dx < 0 || Math.abs(dx) < dy * SLOPE) {
         reset();
         return;
       }
 
-      root.style.setProperty('--swipe-back', String(Math.min(1, dx / DISTANCE)));
+      root.style.setProperty('--swipe-back', String(Math.min(1, dx / distance)));
     };
 
     const onEnd = (event) => {
@@ -101,7 +137,7 @@ export default function useEdgeSwipeBack(onBack, enabled = true) {
 
       reset();
 
-      if (quick && dx >= DISTANCE && dy <= Math.abs(dx) * SLOPE) {
+      if (quick && dx >= distance && Math.abs(dx) >= dy * SLOPE) {
         handler.current?.();
       }
     };

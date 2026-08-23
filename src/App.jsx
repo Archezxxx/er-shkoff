@@ -17,23 +17,32 @@ import NotFoundPage from './pages/NotFoundPage';
 import useEdgeSwipeBack from './hooks/useEdgeSwipeBack';
 import { TOAST_TEXT } from './data/content';
 import {
-  CASE_COLORS,
   CATALOG_MODELS,
   CONFIG_MODELS,
   PRODUCTS,
+  colorsFor,
+  keepColor,
   priceFor
 } from './data/products';
 
 const THEME_KEY = 'er_shkoff_theme';
 
+/* Пункт 15: /error/ — отдельная точка входа сборки, тот же бандл. Смотрим на
+   адрес и сразу открываем экран 404, чтобы страницу можно было показать по
+   ссылке, а не только поймав настоящую опечатку в адресе. */
+const isErrorUrl = () =>
+  typeof window !== 'undefined' && /\/error\/?$/.test(window.location.pathname);
+
 export function App() {
   const [theme, setTheme] = useState(() => localStorage.getItem(THEME_KEY) || 'light');
-  const [page, setPage] = useState('home');
+  const [page, setPage] = useState(() => (isErrorUrl() ? '404' : 'home'));
 
   /* Модели: конфигуратор на главной и фильтр каталога — разные списки (стр. 02 / 10) */
   const [configModel, setConfigModel] = useState(CONFIG_MODELS[3]);
   const [catalogModel, setCatalogModel] = useState(CATALOG_MODELS[3]);
-  const [color, setColor] = useState(CASE_COLORS[0]);
+  /* Цвета корпуса зависят от модели (пункт 9), поэтому и начальный цвет берётся
+     из набора той модели, с которой открывается конфигуратор */
+  const [color, setColor] = useState(() => colorsFor(CONFIG_MODELS[3])[0]);
   const [activeCase, setActiveCase] = useState(PRODUCTS[0]);
   const [product, setProduct] = useState(PRODUCTS[0]);
 
@@ -45,7 +54,7 @@ export function App() {
      и свайп от левой кромки экрана. pageRef нужен, чтобы не читать page
      внутри колбэков и не пересоздавать navigate на каждом переходе. */
   const historyRef = useRef([]);
-  const pageRef = useRef('home');
+  const pageRef = useRef(isErrorUrl() ? '404' : 'home');
   const timers = useRef([]);
 
   useEffect(() => {
@@ -92,6 +101,12 @@ export function App() {
   const navigate = useCallback((next) => {
     if (pageRef.current === next) return;
 
+    /* Ушли со страницы /error/ — возвращаем адрес к корню сайта, иначе он остался
+       бы обещать страницу ошибки поверх любого другого раздела (пункт 15) */
+    if (isErrorUrl() && next !== '404') {
+      window.history.replaceState(null, '', import.meta.env.BASE_URL);
+    }
+
     /* Держим последние 20 шагов — этого хватает, а расти бесконечно незачем */
     historyRef.current = [...historyRef.current, pageRef.current].slice(-20);
     pageRef.current = next;
@@ -113,13 +128,26 @@ export function App() {
     setPage(back);
   }, []);
 
-  /* Пункт 16: свайп от края экрана = назад. На главной возвращаться некуда */
+  /* Пункт 4: свайп вправо = назад. На главной возвращаться некуда */
   useEdgeSwipeBack(goBack, page !== 'home');
 
+  /* Смена модели тянет за собой цвета: у нового телефона свой набор. Тот же
+     оттенок сохраняем, если он у модели есть (пункт 9). */
+  const changeConfigModel = useCallback((next) => {
+    setConfigModel(next);
+    setColor((prev) => keepColor(next, prev));
+  }, []);
+
+  /* Модель переносится вместе с чехлом. Конфигуратор и каталог держат её в
+     разных переменных, и без переноса «Подробнее» из конфигуратора открывало
+     чехол на модели каталога: человек выбрал 17 Про за 4 990 ₽, а на странице
+     чехла видел 15 Про за 4 390 ₽. Параметры одного и того же чехла в двух
+     местах должны сходиться (пункт 10). */
   const openProduct = useCallback(
-    (item) => {
+    (item, model) => {
       setProduct(item);
       setActiveCase(item);
+      if (model && CATALOG_MODELS.includes(model)) setCatalogModel(model);
       navigate('product');
     },
     [navigate]
@@ -209,8 +237,8 @@ export function App() {
             products={PRODUCTS}
             models={CONFIG_MODELS}
             model={configModel}
-            onModel={setConfigModel}
-            colors={CASE_COLORS}
+            onModel={changeConfigModel}
+            colors={colorsFor(configModel)}
             color={color}
             onColor={setColor}
             activeCase={activeCase}
@@ -256,7 +284,7 @@ export function App() {
             />
           ))}
 
-        {page === 'reviews' && <ReviewsPage onBack={goBack} onToast={addToast} />}
+        {page === 'reviews' && <ReviewsPage onBack={goBack} />}
 
         {page === 'support' && <SupportPage onBack={goBack} />}
 

@@ -6,6 +6,8 @@ import Configurator from '../components/Configurator';
 import ReviewsRail from '../components/ReviewsRail';
 import Faq from '../components/Faq';
 import Reveal from '../components/Reveal';
+import useScreenFit from '../hooks/useScreenFit';
+import useScrollShift from '../hooks/useScrollShift';
 import {
   HERO,
   CONFIGURATOR,
@@ -46,6 +48,13 @@ export default function HomePage({
 }) {
   const cfgRef = useRef(null);
 
+  /* Пункт 17: телефон в герое едет вниз вслед за прокруткой */
+  const heroPhotoRef = useRef(null);
+  useScrollShift(heroPhotoRef, 0.32, 200);
+
+  /* Пункт 7: раздел, который в экран не уложился, из прилипания выпадает */
+  useScreenFit();
+
   const scrollToConfig = () => {
     cfgRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
@@ -67,7 +76,7 @@ export default function HomePage({
             </h1>
           </div>
 
-          <div className="hero-photo">
+          <div className="hero-photo" ref={heroPhotoRef}>
             <img src={asset('cases/hero-iphone.png')} alt="Айфон в чехле ер.шкофф" />
           </div>
         </div>

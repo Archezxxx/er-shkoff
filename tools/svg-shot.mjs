@@ -1,0 +1,11 @@
+import { launch, newPage } from './cdp.mjs';
+const { port } = await launch(9334);
+const p = await newPage(port);
+await p.viewport(900, 600, false, 1);
+await p.goto('file:///C:/Users/ariet/OneDrive/Desktop/ershkovv/src/assets/brand/pattern.svg');
+await p.wait(700);
+const info = await p.eval('return { root: document.documentElement.tagName, kids: document.documentElement.children.length, err: document.querySelector("parsererror") ? document.querySelector("parsererror").textContent : null }');
+console.log(JSON.stringify(info));
+await p.shot('C:/tmp/svg-direct.png');
+await p.close();
+process.exit(0);

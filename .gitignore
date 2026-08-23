@@ -29,3 +29,14 @@ pages_overview.txt
 Thumbs.db
 *.log
 .vite/
+
+# исходная съёмка чехлов (370 МБ, лежит локально — в репозиторий не нужна;
+# отобранные кадры уже сжаты в public/cases/*.webp)
+photo/
+
+# черновые кадры и рендеры проверочных скриптов
+tools/photo-check/
+tools/agent-probes/
+tools/try/
+tools/old-renders/
+tools/sheets/

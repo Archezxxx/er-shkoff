@@ -1,5 +1,5 @@
 import Pattern from '../components/Pattern';
-import { CATALOG_MODELS, PRODUCTS, formatPrice, priceFor } from '../data/products';
+import { CATALOG_MODELS, PRODUCTS, caseSpecs, formatPrice, priceFor } from '../data/products';
 
 /* Карточка чехла (стр. 01): хлебные крошки, панель с фото и фирменным паттерном,
    описание, модели, 2×2 характеристики, список особенностей, цена и кнопка. */
@@ -12,7 +12,11 @@ export default function ProductPage({
   onNavigate
 }) {
   const others = PRODUCTS.filter((item) => item.id !== product.id);
-  const specs = Object.entries(product.specs);
+  /* Пункт 10: тот же набор и порядок, что в конфигураторе на главной. Раньше
+     здесь стоял Object.entries(specs) — порядок брался из объекта, а магнит
+     назывался MagSafe вместо «Магнита», и один чехол выглядел в двух местах
+     сайта по-разному. */
+  const specs = caseSpecs(product);
 
   return (
     <div className="container stack-page">

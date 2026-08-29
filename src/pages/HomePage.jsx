@@ -6,7 +6,7 @@ import Configurator from '../components/Configurator';
 import ReviewsRail from '../components/ReviewsRail';
 import Faq from '../components/Faq';
 import Reveal from '../components/Reveal';
-import useScreenFit from '../hooks/useScreenFit';
+import useGentleSnap from '../hooks/useGentleSnap';
 import useScrollShift from '../hooks/useScrollShift';
 import {
   HERO,
@@ -26,11 +26,11 @@ const ICONS = {
 
 /* Главная (стр. 02): герой, 01 конфигуратор, 02 инженерия, 03 отзывы, 05 помощь.
 
-   Каждый раздел — отдельный экран (класс section-screen): высота в 100dvh и
-   прилипание при прокрутке, чтобы «одна страница занимала один полный экран».
-   Блок «оставьте свой отзыв» с главной убран — призыв живёт на странице отзывов.
-   Выбор вида чехла переехал внутрь конфигуратора: там он теперь рулетка и не
-   занимает отдельный экран. */
+   Каждый раздел держит высоту в один экран (класс section-screen, min-height
+   100dvh). Жёсткого CSS-прилипания больше нет — на пк работает мягкая доводка
+   useGentleSnap (правки 5, 8, 11): она подводит раздел к месту, только когда
+   прокрутка замерла рядом с границей, и уступает любому движению; до футера
+   всегда можно долистать. На телефоне прокрутка свободная (правки 1, 10). */
 export default function HomePage({
   products,
   models,
@@ -48,12 +48,13 @@ export default function HomePage({
 }) {
   const cfgRef = useRef(null);
 
-  /* Пункт 17: телефон в герое едет вниз вслед за прокруткой */
+  /* Правки 1 и 11: телефон в герое едет вниз вслед за прокруткой — дальше и
+     плавнее, чтобы он опускался почти до конфигуратора */
   const heroPhotoRef = useRef(null);
-  useScrollShift(heroPhotoRef, 0.32, 200);
+  useScrollShift(heroPhotoRef, 0.55, 620);
 
-  /* Пункт 7: раздел, который в экран не уложился, из прилипания выпадает */
-  useScreenFit();
+  /* Правки 5 и 8: мягкая доводка разделов на пк, без ловушки у футера */
+  useGentleSnap();
 
   const scrollToConfig = () => {
     cfgRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });

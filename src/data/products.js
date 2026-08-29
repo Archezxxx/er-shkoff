@@ -46,8 +46,6 @@ export const MODEL_COLORS = {
     { id: 'midnight', name: 'Тёмная ночь', hex: '#232a31' },
     { id: 'starlight', name: 'Сияющая звезда', hex: '#efe4d6' },
     { id: 'blue-13', name: 'Синий', hex: '#276787' },
-    { id: 'pink-13', name: 'Розовый', hex: '#fadcdb' },
-    { id: 'purple-13', name: 'Фиолетовый', hex: '#e2d7ea' },
     { id: 'red-13', name: 'Красный', hex: '#bf0013' }
   ],
   'Айфон 14 Про': [
